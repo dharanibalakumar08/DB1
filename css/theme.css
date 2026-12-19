@@ -1,0 +1,14 @@
+:root {
+  --bg-chamber: #090c10;
+  --bg-panel: #11161d;
+  --bg-panel-elevated: #171e28;
+  --border-steel: #2c3847;
+  --text-primary: #d7e0ea;
+  --text-muted: #7f8fa3;
+  --accent-amber: #f0a830;
+  --accent-cyan: #38bdf8;
+  --accent-heat: #ef4444;
+  --accent-safe: #22c55e;
+  --logical-width: 1280;
+  --logical-height: 720;
+}
