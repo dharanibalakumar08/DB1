@@ -1,4 +1,5 @@
-import { Renderer, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './rendering/renderer.js';
+import { CONFIG } from './core/config.js';
+import { Renderer } from './rendering/renderer.js';
 import { Engine } from './core/engine.js';
 import { GameStateManager, GameStates } from './core/state.js';
 import { InputManager } from './core/input.js';
@@ -12,13 +13,13 @@ function bootstrap() {
 
   const stateManager = new GameStateManager(GameStates.BOOT);
   const renderer = new Renderer(canvas, {
-    width: LOGICAL_WIDTH,
-    height: LOGICAL_HEIGHT,
+    width: CONFIG.display.logicalWidth,
+    height: CONFIG.display.logicalHeight,
   });
 
   const inputManager = new InputManager(canvas, {
-    logicalWidth: LOGICAL_WIDTH,
-    logicalHeight: LOGICAL_HEIGHT,
+    logicalWidth: CONFIG.display.logicalWidth,
+    logicalHeight: CONFIG.display.logicalHeight,
     isActive: () => !stateManager.is(GameStates.BOOT),
   });
   inputManager.attach();
@@ -26,7 +27,8 @@ function bootstrap() {
   const engine = new Engine(renderer, {
     stateManager,
     inputManager,
-    targetFps: 60,
+    targetFps: CONFIG.display.targetFps,
+    maxDelta: CONFIG.display.maxDelta,
   });
 
   // Transition from BOOT to MENU once core systems are initialized
@@ -35,13 +37,14 @@ function bootstrap() {
 
   // Expose minimal debug reference for inspection during foundation milestones
   window.DYNAMO_BOLOMETER = {
+    config: CONFIG,
     engine,
     renderer,
     stateManager,
     inputManager,
     GameStates,
-    logicalWidth: LOGICAL_WIDTH,
-    logicalHeight: LOGICAL_HEIGHT,
+    logicalWidth: CONFIG.display.logicalWidth,
+    logicalHeight: CONFIG.display.logicalHeight,
   };
 }
 

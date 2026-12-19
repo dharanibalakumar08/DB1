@@ -1,5 +1,7 @@
-export const LOGICAL_WIDTH = 1280;
-export const LOGICAL_HEIGHT = 720;
+import { CONFIG } from '../core/config.js';
+
+export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
+export const LOGICAL_HEIGHT = CONFIG.display.logicalHeight;
 
 /**
  * Manages the HTML5 Canvas 2D context, HiDPI scaling, and responsive 16:9 viewport.
@@ -45,7 +47,7 @@ export class Renderer {
     displayWidth = Math.max(1, Math.floor(displayWidth));
     displayHeight = Math.max(1, Math.floor(displayHeight));
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.display.maxDpr);
     this.devicePixelRatio = dpr;
     this.scale = displayWidth / this.logicalWidth;
 

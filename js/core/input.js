@@ -1,4 +1,4 @@
-import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from '../rendering/renderer.js';
+import { CONFIG } from './config.js';
 
 const DEFAULT_PREVENT_SCROLL_KEYS = new Set([
   'ArrowUp',
@@ -15,8 +15,8 @@ const DEFAULT_PREVENT_SCROLL_KEYS = new Set([
 export class InputManager {
   constructor(canvas, options = {}) {
     this.canvas = canvas ?? null;
-    this.logicalWidth = options.logicalWidth ?? LOGICAL_WIDTH;
-    this.logicalHeight = options.logicalHeight ?? LOGICAL_HEIGHT;
+    this.logicalWidth = options.logicalWidth ?? CONFIG.display.logicalWidth;
+    this.logicalHeight = options.logicalHeight ?? CONFIG.display.logicalHeight;
     this.preventScrollKeys = options.preventScrollKeys ?? DEFAULT_PREVENT_SCROLL_KEYS;
     this.isActive = options.isActive ?? (() => true);
 

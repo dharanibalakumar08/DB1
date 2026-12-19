@@ -1,3 +1,5 @@
+import { CONFIG } from './config.js';
+
 /**
  * Core animation and rendering loop targeting 60 FPS using requestAnimationFrame.
  */
@@ -10,8 +12,8 @@ export class Engine {
     this.renderer = renderer;
     this.stateManager = options.stateManager ?? null;
     this.inputManager = options.inputManager ?? null;
-    this.targetFps = options.targetFps ?? 60;
-    this.maxDelta = options.maxDelta ?? 0.05;
+    this.targetFps = options.targetFps ?? CONFIG.display.targetFps;
+    this.maxDelta = options.maxDelta ?? CONFIG.display.maxDelta;
     this.onUpdate = options.onUpdate ?? null;
 
     this.isRunning = false;
