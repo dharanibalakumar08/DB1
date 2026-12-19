@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # DYNAMO BOLOMETER
 
 A 2D industrial hydroelectric turbine simulation game built from scratch with HTML5 Canvas, CSS, and vanilla JavaScript (ES Modules).
@@ -63,3 +64,6 @@ dynamo-bolometer/
 ## Running Locally
 
 Because the project uses ES modules, serve the `dynamo-bolometer/` folder over a local HTTP server once implementation begins (e.g., `npx serve`, `python -m http.server`, or a VS Code Live Server extension).
+=======
+# DB1
+>>>>>>> 92237dea8224c733ceed3119e52d31db3925970f
