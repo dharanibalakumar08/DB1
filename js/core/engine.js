@@ -8,6 +8,7 @@ export class Engine {
     }
 
     this.renderer = renderer;
+    this.stateManager = options.stateManager ?? null;
     this.targetFps = options.targetFps ?? 60;
     this.maxDelta = options.maxDelta ?? 0.05;
     this.onUpdate = options.onUpdate ?? null;
@@ -67,11 +68,19 @@ export class Engine {
       this._fpsTimer = 0;
     }
 
+    if (this.stateManager) {
+      this.stateManager.updateTime(delta);
+    }
+
     if (typeof this.onUpdate === 'function') {
       this.onUpdate(delta, this.elapsed);
     }
 
-    this.renderer.render({ fps: this.fps, elapsed: this.elapsed });
+    this.renderer.render({
+      fps: this.fps,
+      elapsed: this.elapsed,
+      state: this.stateManager ? this.stateManager.getSnapshot() : null,
+    });
     this.rafId = window.requestAnimationFrame(this._tick);
   }
 }

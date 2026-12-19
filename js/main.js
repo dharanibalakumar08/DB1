@@ -1,5 +1,6 @@
 import { Renderer, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './rendering/renderer.js';
 import { Engine } from './core/engine.js';
+import { GameStateManager, GameStates } from './core/state.js';
 
 function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -8,21 +9,27 @@ function bootstrap() {
     return;
   }
 
+  const stateManager = new GameStateManager(GameStates.BOOT);
   const renderer = new Renderer(canvas, {
     width: LOGICAL_WIDTH,
     height: LOGICAL_HEIGHT,
   });
 
   const engine = new Engine(renderer, {
+    stateManager,
     targetFps: 60,
   });
 
+  // Transition from BOOT to MENU once core systems are initialized
+  stateManager.transitionTo(GameStates.MENU);
   engine.start();
 
   // Expose minimal debug reference for inspection during foundation milestones
   window.DYNAMO_BOLOMETER = {
     engine,
     renderer,
+    stateManager,
+    GameStates,
     logicalWidth: LOGICAL_WIDTH,
     logicalHeight: LOGICAL_HEIGHT,
   };
