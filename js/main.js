@@ -1,6 +1,7 @@
 import { Renderer, LOGICAL_WIDTH, LOGICAL_HEIGHT } from './rendering/renderer.js';
 import { Engine } from './core/engine.js';
 import { GameStateManager, GameStates } from './core/state.js';
+import { InputManager } from './core/input.js';
 
 function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -15,8 +16,16 @@ function bootstrap() {
     height: LOGICAL_HEIGHT,
   });
 
+  const inputManager = new InputManager(canvas, {
+    logicalWidth: LOGICAL_WIDTH,
+    logicalHeight: LOGICAL_HEIGHT,
+    isActive: () => !stateManager.is(GameStates.BOOT),
+  });
+  inputManager.attach();
+
   const engine = new Engine(renderer, {
     stateManager,
+    inputManager,
     targetFps: 60,
   });
 
@@ -29,6 +38,7 @@ function bootstrap() {
     engine,
     renderer,
     stateManager,
+    inputManager,
     GameStates,
     logicalWidth: LOGICAL_WIDTH,
     logicalHeight: LOGICAL_HEIGHT,

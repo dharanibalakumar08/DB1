@@ -9,6 +9,7 @@ export class Engine {
 
     this.renderer = renderer;
     this.stateManager = options.stateManager ?? null;
+    this.inputManager = options.inputManager ?? null;
     this.targetFps = options.targetFps ?? 60;
     this.maxDelta = options.maxDelta ?? 0.05;
     this.onUpdate = options.onUpdate ?? null;
@@ -80,7 +81,13 @@ export class Engine {
       fps: this.fps,
       elapsed: this.elapsed,
       state: this.stateManager ? this.stateManager.getSnapshot() : null,
+      input: this.inputManager ? this.inputManager.getSnapshot() : null,
     });
+
+    if (this.inputManager) {
+      this.inputManager.endFrame();
+    }
+
     this.rafId = window.requestAnimationFrame(this._tick);
   }
 }
