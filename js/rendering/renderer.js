@@ -1,4 +1,5 @@
 import { CONFIG } from '../core/config.js';
+import { TurbineChamberEnvironment } from './environment.js';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
 export const LOGICAL_HEIGHT = CONFIG.display.logicalHeight;
@@ -23,6 +24,10 @@ export class Renderer {
     this.aspectRatio = this.logicalWidth / this.logicalHeight;
     this.devicePixelRatio = 1;
     this.scale = 1;
+    this.environment = new TurbineChamberEnvironment({
+      width: this.logicalWidth,
+      height: this.logicalHeight,
+    });
 
     this.resize();
   }
@@ -81,85 +86,24 @@ export class Renderer {
   }
 
   /**
-   * Renders a single frame of the foundation viewport.
+   * Renders a single frame of the turbine chamber environment and diagnostics.
    */
   render(frameInfo = {}) {
-    const { fps = 0, elapsed = 0 } = frameInfo;
+    const { fps = 0, elapsed = 0, state = null } = frameInfo;
     const ctx = this.ctx;
 
     this.clear();
+    this.environment.render(ctx, { elapsed });
 
-    // Subtle radial chamber backdrop
-    const gradient = ctx.createRadialGradient(
-      this.logicalWidth / 2,
-      this.logicalHeight / 2,
-      80,
-      this.logicalWidth / 2,
-      this.logicalHeight / 2,
-      this.logicalWidth * 0.65
-    );
-    gradient.addColorStop(0, '#131a24');
-    gradient.addColorStop(1, '#090c10');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
-
-    // Logical reference grid (64px major spacing)
+    // Subtle diagnostic readout in top-left corner
     ctx.save();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
-    ctx.lineWidth = 1;
-    const step = 64;
-    ctx.beginPath();
-    for (let x = step; x < this.logicalWidth; x += step) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, this.logicalHeight);
-    }
-    for (let y = step; y < this.logicalHeight; y += step) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(this.logicalWidth, y);
-    }
-    ctx.stroke();
-
-    // Outer frame border
-    ctx.strokeStyle = 'rgba(44, 56, 71, 0.9)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, this.logicalWidth - 2, this.logicalHeight - 2);
-
-    // Subtle animated center calibration ring (confirms live 60 FPS loop)
-    const cx = this.logicalWidth / 2;
-    const cy = this.logicalHeight / 2;
-    const pulse = 1 + Math.sin(elapsed * 2) * 0.03;
-
-    ctx.strokeStyle = 'rgba(240, 168, 48, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 48 * pulse, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx - 72, cy);
-    ctx.lineTo(cx + 72, cy);
-    ctx.moveTo(cx, cy - 72);
-    ctx.lineTo(cx, cy + 72);
-    ctx.stroke();
-
-    // Minimal diagnostic readout
-    ctx.fillStyle = '#d7e0ea';
-    ctx.font = '600 18px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('DYNAMO BOLOMETER', cx, cy - 92);
-
-    ctx.fillStyle = '#7f8fa3';
-    ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
-    ctx.fillText('ENGINE FOUNDATION READY — 1280x720 (16:9)', cx, cy + 102);
-
     ctx.textAlign = 'left';
+    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
     ctx.fillStyle = '#f0a830';
-    ctx.fillText(`FPS: ${fps.toFixed(0)}`, 20, 30);
-    ctx.fillStyle = '#7f8fa3';
-    ctx.fillText(`SCALE: ${(this.scale * 100).toFixed(0)}% | DPR: ${this.devicePixelRatio.toFixed(2)}`, 20, 50);
-
+    ctx.fillText(`FPS: ${fps.toFixed(0)}`, 20, 26);
+    ctx.fillStyle = '#a9b8ca';
+    const stateLabel = state ? state.state : 'READY';
+    ctx.fillText(`STATE: ${stateLabel} | 1280x720 (16:9)`, 92, 26);
     ctx.restore();
   }
 }
