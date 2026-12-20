@@ -1,5 +1,6 @@
 import { CONFIG } from '../core/config.js';
 import { TurbineChamberEnvironment } from './environment.js';
+import { Flywheel } from '../entities/turbine.js';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
 export const LOGICAL_HEIGHT = CONFIG.display.logicalHeight;
@@ -28,6 +29,17 @@ export class Renderer {
       width: this.logicalWidth,
       height: this.logicalHeight,
     });
+    this.flywheels = options.flywheels ?? [
+      new Flywheel({
+        id: 'FW-MAIN',
+        x: this.logicalWidth / 2,
+        y: 360,
+        radius: 152,
+        spokes: 6,
+        angularVelocity: 1.4,
+        targetVelocity: 1.4,
+      }),
+    ];
 
     this.resize();
   }
@@ -89,11 +101,16 @@ export class Renderer {
    * Renders a single frame of the turbine chamber environment and diagnostics.
    */
   render(frameInfo = {}) {
-    const { fps = 0, elapsed = 0, state = null } = frameInfo;
+    const { fps = 0, elapsed = 0, delta = 0, state = null } = frameInfo;
     const ctx = this.ctx;
 
     this.clear();
     this.environment.render(ctx, { elapsed });
+
+    for (const flywheel of this.flywheels) {
+      flywheel.update(delta);
+      flywheel.render(ctx);
+    }
 
     // Subtle diagnostic readout in top-left corner
     ctx.save();
