@@ -115,19 +115,13 @@ export class Renderer {
   }
 
   /**
-   * Renders a single frame of the turbine chamber environment and diagnostics.
+   * Advances flywheel and bolometer simulations using delta time.
+   * Returns a snapshot of current flywheel and bolometer readings.
    */
-  render(frameInfo = {}) {
-    const { fps = 0, elapsed = 0, delta = 0, state = null } = frameInfo;
-    const ctx = this.ctx;
-
-    this.clear();
-    this.environment.render(ctx, { elapsed });
-
+  updateSimulation(delta = 0) {
     const heatSources = [];
     for (const flywheel of this.flywheels) {
       flywheel.update(delta);
-      flywheel.render(ctx);
       heatSources.push({
         x: flywheel.x,
         y: flywheel.y,
@@ -136,8 +130,40 @@ export class Renderer {
       });
     }
 
+    const bolometerReadings = [];
+    let totalTemp = 0;
     for (const bolometer of this.bolometers) {
       bolometer.update(delta, heatSources);
+      const reading = bolometer.getReading();
+      bolometerReadings.push(reading);
+      totalTemp += reading.temperature;
+    }
+
+    const mainFlywheel = this.flywheels[0] ?? null;
+    return {
+      rpm: mainFlywheel ? mainFlywheel.getRpm() : 0,
+      flywheelDirection: mainFlywheel ? mainFlywheel.getDirection() : 'STOPPED',
+      bolometerHeat: bolometerReadings.length > 0 ? totalTemp / bolometerReadings.length : 0,
+      activeSensors: bolometerReadings.length,
+      bolometers: bolometerReadings,
+    };
+  }
+
+  /**
+   * Renders a single frame of the turbine chamber environment, entities, and diagnostics.
+   */
+  render(frameInfo = {}) {
+    const { fps = 0, elapsed = 0, state = null } = frameInfo;
+    const ctx = this.ctx;
+
+    this.clear();
+    this.environment.render(ctx, { elapsed });
+
+    for (const flywheel of this.flywheels) {
+      flywheel.render(ctx);
+    }
+
+    for (const bolometer of this.bolometers) {
       bolometer.render(ctx);
     }
 
@@ -149,7 +175,25 @@ export class Renderer {
     ctx.fillText(`FPS: ${fps.toFixed(0)}`, 20, 26);
     ctx.fillStyle = '#a9b8ca';
     const stateLabel = state ? state.state : 'READY';
-    ctx.fillText(`STATE: ${stateLabel} | 1280x720 (16:9)`, 92, 26);
+    const sim = state?.simulation;
+    const rpmLabel = sim && typeof sim.rpm === 'number' ? ` | RPM: ${Math.abs(sim.rpm).toFixed(0)}` : '';
+    const heatLabel =
+      sim && typeof sim.bolometerHeat === 'number' ? ` | AVG: ${sim.bolometerHeat.toFixed(1)}°C` : '';
+    ctx.fillText(`STATE: ${stateLabel}${rpmLabel}${heatLabel} | 1280x720 (16:9)`, 92, 26);
+
+    if (stateLabel === 'MENU') {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#f0a830';
+      ctx.fillText('PRESS ENTER TO START', this.logicalWidth - 20, 26);
+    } else if (stateLabel === 'PLAYING') {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillText('W/S/A/D: SPIN | SPACE: BRAKE | P: PAUSE', this.logicalWidth - 20, 26);
+    } else if (stateLabel === 'PAUSED') {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillText('PAUSED — PRESS P TO RESUME', this.logicalWidth - 20, 26);
+    }
     ctx.restore();
   }
 }

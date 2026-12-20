@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { AnimationManager } from './animation.js';
+import { GameStates } from './state.js';
 
 /**
  * Core animation and rendering loop targeting 60 FPS using requestAnimationFrame.
@@ -66,13 +67,93 @@ export class Engine {
     }
   }
 
+  /**
+   * Handles keyboard input that controls game state transitions (start / pause).
+   */
+  _handleStateInput() {
+    if (!this.inputManager || !this.stateManager) return;
+
+    const current = this.stateManager.getState();
+    if (this.inputManager.isKeyPressed('KeyP') || this.inputManager.isKeyPressed('Escape')) {
+      if (current === GameStates.PLAYING) {
+        this.stateManager.transitionTo(GameStates.PAUSED);
+      } else if (current === GameStates.PAUSED) {
+        this.stateManager.transitionTo(GameStates.PLAYING);
+      }
+    } else if (this.inputManager.isKeyPressed('Enter')) {
+      if (
+        current === GameStates.MENU ||
+        current === GameStates.GAME_OVER ||
+        current === GameStates.VICTORY
+      ) {
+        this.stateManager.transitionTo(GameStates.PLAYING);
+      }
+    }
+  }
+
+  /**
+   * Applies active keyboard controls to the primary flywheel during PLAYING state.
+   */
+  _applySimulationInput(delta) {
+    if (!this.inputManager) return;
+    const flywheel = this.renderer.flywheels?.[0];
+    if (!flywheel) return;
+
+    const torqueStep = 4.5 * delta;
+    if (this.inputManager.isKeyHeld('KeyW') || this.inputManager.isKeyHeld('ArrowUp')) {
+      flywheel.accelerate(torqueStep);
+    }
+    if (this.inputManager.isKeyHeld('KeyS') || this.inputManager.isKeyHeld('ArrowDown')) {
+      flywheel.decelerate(torqueStep);
+    }
+    if (this.inputManager.isKeyHeld('KeyD') || this.inputManager.isKeyHeld('ArrowRight')) {
+      flywheel.accelerate(torqueStep);
+    }
+    if (this.inputManager.isKeyHeld('KeyA') || this.inputManager.isKeyHeld('ArrowLeft')) {
+      flywheel.accelerate(-torqueStep);
+    }
+    if (this.inputManager.isKeyPressed('Space')) {
+      flywheel.stop();
+    }
+  }
+
+  /**
+   * Advances one simulation step using delta time.
+   * Only runs while PLAYING (or when no stateManager is attached).
+   */
+  stepSimulation(delta) {
+    const shouldRun = !this.stateManager || this.stateManager.is(GameStates.PLAYING);
+    if (!shouldRun) return false;
+
+    this.elapsed += delta;
+
+    if (this.stateManager) {
+      this.stateManager.updateTime(delta);
+    }
+
+    this._applySimulationInput(delta);
+    this.animations.update(delta);
+
+    if (typeof this.onUpdate === 'function') {
+      this.onUpdate(delta, this.elapsed);
+    }
+
+    if (typeof this.renderer.updateSimulation === 'function') {
+      const simSnapshot = this.renderer.updateSimulation(delta);
+      if (this.stateManager && simSnapshot) {
+        this.stateManager.updateSimulation(simSnapshot);
+      }
+    }
+
+    return true;
+  }
+
   _tick(timestamp) {
     if (!this.isRunning) return;
 
     const rawDelta = (timestamp - this.lastTimestamp) / 1000;
     this.lastTimestamp = timestamp;
     const delta = Math.min(Math.max(rawDelta, 0), this.maxDelta);
-    this.elapsed += delta;
 
     // Update rolling FPS readout twice per second
     this._frameCount += 1;
@@ -83,22 +164,18 @@ export class Engine {
       this._fpsTimer = 0;
     }
 
-    if (this.stateManager) {
-      this.stateManager.updateTime(delta);
-    }
+    this._handleStateInput();
+    this.stepSimulation(delta);
 
-    this.animations.update(delta);
-
-    if (typeof this.onUpdate === 'function') {
-      this.onUpdate(delta, this.elapsed);
-    }
+    const stateSnapshot = this.stateManager ? this.stateManager.getSnapshot() : null;
+    const inputSnapshot = this.inputManager ? this.inputManager.getSnapshot() : null;
 
     this.renderer.render({
       fps: this.fps,
       elapsed: this.elapsed,
       delta,
-      state: this.stateManager ? this.stateManager.getSnapshot() : null,
-      input: this.inputManager ? this.inputManager.getSnapshot() : null,
+      state: stateSnapshot,
+      input: inputSnapshot,
     });
 
     if (this.inputManager) {
