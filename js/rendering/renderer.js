@@ -2,6 +2,7 @@ import { CONFIG } from '../core/config.js';
 import { TurbineChamberEnvironment } from './environment.js';
 import { Flywheel } from '../entities/turbine.js?v=m12';
 import { Bolometer } from '../simulation/bolometer.js';
+import { CoilOutputSystem } from '../simulation/grid.js?v=m13';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
 export const LOGICAL_HEIGHT = CONFIG.display.logicalHeight;
@@ -57,6 +58,7 @@ export class Renderer {
         sensitivity: 0.85,
       }),
     ];
+    this.coilOutput = options.coilOutput ?? new CoilOutputSystem();
 
     this.resize();
   }
@@ -143,12 +145,20 @@ export class Renderer {
     const torque = mainFlywheel
       ? mainFlywheel.getTorqueReading()
       : { appliedTorque: 0, backspinTorque: 0, netTorque: 0 };
+    const rpm = mainFlywheel ? mainFlywheel.getRpm() : 0;
+    const coil = this.coilOutput.update(delta, {
+      rpm,
+      torque: Math.abs(torque.netTorque) > 0.01 ? torque.netTorque : torque.backspinTorque,
+    });
     return {
-      rpm: mainFlywheel ? mainFlywheel.getRpm() : 0,
+      rpm,
       flywheelDirection: mainFlywheel ? mainFlywheel.getDirection() : 'STOPPED',
       speedStatus: mainFlywheel ? mainFlywheel.getSpeedStatus() : 'STOPPED',
       backspinTorque: torque.backspinTorque,
       netTorque: torque.netTorque,
+      gridOutputKw: coil.outputKw,
+      coilStatus: coil.status,
+      coilEnergyKwh: coil.totalEnergyKwh,
       bolometerHeat: bolometerReadings.length > 0 ? totalTemp / bolometerReadings.length : 0,
       activeSensors: bolometerReadings.length,
       bolometers: bolometerReadings,
@@ -189,10 +199,14 @@ export class Renderer {
       sim && typeof sim.backspinTorque === 'number'
         ? ` | TRQ: ${sim.backspinTorque.toFixed(0)} N·m`
         : '';
+    const outputLabel =
+      sim && typeof sim.gridOutputKw === 'number'
+        ? ` | OUT: ${sim.gridOutputKw.toFixed(1)} kW`
+        : '';
     const heatLabel =
       sim && typeof sim.bolometerHeat === 'number' ? ` | AVG: ${sim.bolometerHeat.toFixed(1)}°C` : '';
     ctx.fillText(
-      `STATE: ${stateLabel}${rpmLabel}${dirLabel}${statusLabel}${torqueLabel}${heatLabel} | 1280x720 (16:9)`,
+      `STATE: ${stateLabel}${rpmLabel}${dirLabel}${statusLabel}${torqueLabel}${outputLabel}${heatLabel} | 1280x720 (16:9)`,
       92,
       26
     );
