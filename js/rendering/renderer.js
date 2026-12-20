@@ -1,6 +1,7 @@
 import { CONFIG } from '../core/config.js';
 import { TurbineChamberEnvironment } from './environment.js';
 import { Flywheel } from '../entities/turbine.js';
+import { Bolometer } from '../simulation/bolometer.js';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
 export const LOGICAL_HEIGHT = CONFIG.display.logicalHeight;
@@ -38,6 +39,22 @@ export class Renderer {
         spokes: 6,
         angularVelocity: 1.4,
         targetVelocity: 1.4,
+      }),
+    ];
+    this.bolometers = options.bolometers ?? [
+      new Bolometer({
+        id: 'BOL-L',
+        x: this.logicalWidth / 2 - 285,
+        y: 360,
+        orientation: 0,
+        sensitivity: 1.0,
+      }),
+      new Bolometer({
+        id: 'BOL-R',
+        x: this.logicalWidth / 2 + 285,
+        y: 360,
+        orientation: Math.PI,
+        sensitivity: 0.85,
       }),
     ];
 
@@ -107,9 +124,21 @@ export class Renderer {
     this.clear();
     this.environment.render(ctx, { elapsed });
 
+    const heatSources = [];
     for (const flywheel of this.flywheels) {
       flywheel.update(delta);
       flywheel.render(ctx);
+      heatSources.push({
+        x: flywheel.x,
+        y: flywheel.y,
+        intensity: Math.abs(flywheel.angularVelocity) * 6.5,
+        range: flywheel.radius * 2.4,
+      });
+    }
+
+    for (const bolometer of this.bolometers) {
+      bolometer.update(delta, heatSources);
+      bolometer.render(ctx);
     }
 
     // Subtle diagnostic readout in top-left corner
