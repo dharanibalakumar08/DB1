@@ -1,4 +1,10 @@
 import { CONFIG } from '../core/config.js';
+import {
+  clampTorque,
+  computeBackspinTorque,
+  computeNetTorque,
+  computeAngularAcceleration,
+} from '../simulation/physics.js';
 
 /**
  * Reusable industrial bronze-and-steel turbine flywheel entity
@@ -20,6 +26,12 @@ export class Flywheel {
     this.maxRpm = options.maxRpm ?? CONFIG.flywheel.maxRpm;
     this.safeRpm = options.safeRpm ?? CONFIG.flywheel.safeRpm;
     this.maxAngularVelocity = options.maxAngularVelocity ?? (this.maxRpm * Math.PI * 2) / 60;
+    this.inertia = options.inertia ?? CONFIG.flywheel.inertia;
+    this.friction = options.friction ?? CONFIG.flywheel.friction;
+    this.maxBackspinTorque = options.maxBackspinTorque ?? CONFIG.flywheel.maxBackspinTorque;
+    this.appliedTorque = 0;
+    this.backspinTorque = 0;
+    this.netTorque = 0;
     this.rimColor = options.rimColor ?? '#8c6239';
     this.rimHighlight = options.rimHighlight ?? '#c48f52';
     this.steelColor = options.steelColor ?? '#3b4a5e';
@@ -45,6 +57,26 @@ export class Flywheel {
   setTargetRpm(rpm) {
     const clampedRpm = Math.max(-this.maxRpm, Math.min(this.maxRpm, rpm));
     this.setTargetVelocity((clampedRpm * Math.PI * 2) / 60);
+  }
+
+  /**
+   * Applies an external torque impulse (clamped to [-maxBackspinTorque, maxBackspinTorque])
+   * and updates the flywheel's target velocity via inertia.
+   */
+  applyTorque(torque, deltaSeconds = 0.016) {
+    const clamped = clampTorque(torque, this.maxBackspinTorque);
+    this.appliedTorque = clamped;
+    const accel = computeAngularAcceleration(clamped, this.inertia);
+    this.setTargetVelocity(this.targetVelocity + accel * deltaSeconds);
+    return clamped;
+  }
+
+  getTorqueReading() {
+    return {
+      appliedTorque: this.appliedTorque,
+      backspinTorque: this.backspinTorque,
+      netTorque: this.netTorque,
+    };
   }
 
   getDirection() {
@@ -92,6 +124,21 @@ export class Flywheel {
       -this.maxAngularVelocity,
       Math.min(this.maxAngularVelocity, this.angularVelocity)
     );
+
+    // Update live backspin and net torque telemetry
+    this.backspinTorque = computeBackspinTorque(
+      this.angularVelocity,
+      this.maxBackspinTorque,
+      this.maxAngularVelocity
+    );
+    this.netTorque = computeNetTorque({
+      appliedTorque: this.appliedTorque,
+      backspinTorque: this.backspinTorque,
+      angularVelocity: this.angularVelocity,
+      friction: this.friction,
+    });
+    // Decay momentary applied torque smoothly between frames
+    this.appliedTorque *= Math.max(0, 1 - deltaSeconds * 6);
 
     this.angle += this.angularVelocity * deltaSeconds;
     // Keep angle bounded within [-2PI, 2PI] to avoid float drift

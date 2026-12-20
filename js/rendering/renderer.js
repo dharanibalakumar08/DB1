@@ -1,6 +1,6 @@
 import { CONFIG } from '../core/config.js';
 import { TurbineChamberEnvironment } from './environment.js';
-import { Flywheel } from '../entities/turbine.js?v=m11';
+import { Flywheel } from '../entities/turbine.js?v=m12';
 import { Bolometer } from '../simulation/bolometer.js';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
@@ -140,10 +140,15 @@ export class Renderer {
     }
 
     const mainFlywheel = this.flywheels[0] ?? null;
+    const torque = mainFlywheel
+      ? mainFlywheel.getTorqueReading()
+      : { appliedTorque: 0, backspinTorque: 0, netTorque: 0 };
     return {
       rpm: mainFlywheel ? mainFlywheel.getRpm() : 0,
       flywheelDirection: mainFlywheel ? mainFlywheel.getDirection() : 'STOPPED',
       speedStatus: mainFlywheel ? mainFlywheel.getSpeedStatus() : 'STOPPED',
+      backspinTorque: torque.backspinTorque,
+      netTorque: torque.netTorque,
       bolometerHeat: bolometerReadings.length > 0 ? totalTemp / bolometerReadings.length : 0,
       activeSensors: bolometerReadings.length,
       bolometers: bolometerReadings,
@@ -180,9 +185,17 @@ export class Renderer {
     const rpmLabel = sim && typeof sim.rpm === 'number' ? ` | RPM: ${Math.abs(sim.rpm).toFixed(0)}` : '';
     const dirLabel = sim?.flywheelDirection ? ` (${sim.flywheelDirection})` : '';
     const statusLabel = sim?.speedStatus ? ` [${sim.speedStatus}]` : '';
+    const torqueLabel =
+      sim && typeof sim.backspinTorque === 'number'
+        ? ` | TRQ: ${sim.backspinTorque.toFixed(0)} N·m`
+        : '';
     const heatLabel =
       sim && typeof sim.bolometerHeat === 'number' ? ` | AVG: ${sim.bolometerHeat.toFixed(1)}°C` : '';
-    ctx.fillText(`STATE: ${stateLabel}${rpmLabel}${dirLabel}${statusLabel}${heatLabel} | 1280x720 (16:9)`, 92, 26);
+    ctx.fillText(
+      `STATE: ${stateLabel}${rpmLabel}${dirLabel}${statusLabel}${torqueLabel}${heatLabel} | 1280x720 (16:9)`,
+      92,
+      26
+    );
 
     if (stateLabel === 'MENU') {
       ctx.textAlign = 'right';
