@@ -1,7 +1,7 @@
 import { CONFIG } from '../core/config.js';
 import { TurbineChamberEnvironment } from './environment.js';
 import { Flywheel } from '../entities/turbine.js?v=m12';
-import { Bolometer } from '../simulation/bolometer.js';
+import { Bolometer } from '../simulation/bolometer.js?v=m14';
 import { CoilOutputSystem } from '../simulation/grid.js?v=m13';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;

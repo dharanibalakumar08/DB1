@@ -9,7 +9,14 @@ export class Bolometer {
     this.id = options.id ?? 'BOL-01';
     this.x = options.x ?? 420;
     this.y = options.y ?? 360;
-    this.orientation = options.orientation ?? 0; // radians; 0 points right (+X)
+    this.baseOrientation = options.orientation ?? 0;
+    this.orientation = this.baseOrientation; // radians; 0 points right (+X)
+    this.aimOffset = options.aimOffset ?? 0;
+    this.targetAimOffset = this.aimOffset;
+    this.minAimOffset = options.minAimOffset ?? -Math.PI / 3;
+    this.maxAimOffset = options.maxAimOffset ?? Math.PI / 3;
+    this.aimSpeed = options.aimSpeed ?? 2.8; // rad/s
+    this.fovArcRad = options.fovArcRad ?? CONFIG.sensors.spotlightArcRad;
     this.radius = options.radius ?? 22;
 
     this.ambientTempC = options.ambientTempC ?? CONFIG.thermal.ambientTempC;
@@ -30,6 +37,39 @@ export class Bolometer {
   _computeNormalizedResponse() {
     const span = Math.max(1, this.criticalTempC - this.ambientTempC);
     return Math.max(0, Math.min(1, (this.temperature - this.ambientTempC) / span));
+  }
+
+  /**
+   * Sets target aim offset relative to baseOrientation, clamped to [minAimOffset, maxAimOffset].
+   */
+  setTargetAim(offsetRad) {
+    if (typeof offsetRad !== 'number' || !Number.isFinite(offsetRad)) return this.targetAimOffset;
+    this.targetAimOffset = Math.max(this.minAimOffset, Math.min(this.maxAimOffset, offsetRad));
+    return this.targetAimOffset;
+  }
+
+  /**
+   * Aims the sensor smoothly toward world/logical coordinates (targetX, targetY).
+   */
+  aimAt(targetX, targetY) {
+    const worldAngle = Math.atan2(targetY - this.y, targetX - this.x);
+    let diff = worldAngle - this.baseOrientation;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return this.setTargetAim(diff);
+  }
+
+  /**
+   * Returns 0..1 directional alignment between the sensor's current orientation
+   * and the vector toward (sourceX, sourceY).
+   */
+  getAlignmentFactor(sourceX, sourceY) {
+    const targetAngle = Math.atan2(sourceY - this.y, sourceX - this.x);
+    let diff = targetAngle - this.orientation;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const cos = Math.cos(diff);
+    return Math.max(0, cos);
   }
 
   /**
@@ -78,6 +118,17 @@ export class Bolometer {
     if (typeof deltaSeconds !== 'number' || deltaSeconds <= 0) return;
 
     this._pulsePhase += deltaSeconds * 4;
+
+    // Smoothly rotate aimOffset toward targetAimOffset
+    const aimDiff = this.targetAimOffset - this.aimOffset;
+    const maxAimStep = this.aimSpeed * deltaSeconds;
+    if (Math.abs(aimDiff) <= maxAimStep) {
+      this.aimOffset = this.targetAimOffset;
+    } else {
+      this.aimOffset += Math.sign(aimDiff) * maxAimStep;
+    }
+    this.orientation = this.baseOrientation + this.aimOffset;
+
     let totalFlux = 0;
 
     for (const source of heatSources) {
@@ -90,7 +141,9 @@ export class Bolometer {
       const effectiveRange = source.range ?? this.range;
       if (dist <= effectiveRange * 1.6) {
         const attenuation = 1 / (1 + (dist / Math.max(1, effectiveRange * 0.55)) ** 2);
-        totalFlux += source.intensity * attenuation;
+        const alignment = this.getAlignmentFactor(source.x, source.y);
+        const directionalGain = 0.2 + 0.8 * alignment;
+        totalFlux += source.intensity * attenuation * directionalGain;
       }
     }
 
@@ -171,6 +224,15 @@ export class Bolometer {
 
     // Radiant sensor head lens
     const headX = r * 0.72;
+
+    // Subtle directional aiming cone
+    ctx.fillStyle = `rgba(240, 168, 48, ${(0.06 + glow * 0.1).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(headX, 0);
+    ctx.arc(headX, 0, r * 3.2, -this.fovArcRad / 2, this.fovArcRad / 2);
+    ctx.closePath();
+    ctx.fill();
+
     if (glow > 0.05) {
       const grad = ctx.createRadialGradient(headX, 0, 2, headX, 0, r * (0.9 + glow * 0.9));
       grad.addColorStop(0, `rgba(255, 168, 52, ${(0.45 * glow * pulse).toFixed(3)})`);
