@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { AnimationManager } from './animation.js';
 
 /**
  * Core animation and rendering loop targeting 60 FPS using requestAnimationFrame.
@@ -12,6 +13,7 @@ export class Engine {
     this.renderer = renderer;
     this.stateManager = options.stateManager ?? null;
     this.inputManager = options.inputManager ?? null;
+    this.animations = options.animations ?? new AnimationManager();
     this.targetFps = options.targetFps ?? CONFIG.display.targetFps;
     this.maxDelta = options.maxDelta ?? CONFIG.display.maxDelta;
     this.onUpdate = options.onUpdate ?? null;
@@ -25,6 +27,7 @@ export class Engine {
     this._fpsTimer = 0;
 
     this._handleResize = this._handleResize.bind(this);
+    this._handleVisibilityChange = this._handleVisibilityChange.bind(this);
     this._tick = this._tick.bind(this);
   }
 
@@ -33,6 +36,7 @@ export class Engine {
     this.isRunning = true;
     this.lastTimestamp = performance.now();
     window.addEventListener('resize', this._handleResize);
+    document.addEventListener('visibilitychange', this._handleVisibilityChange);
     this.renderer.resize();
     this.rafId = window.requestAnimationFrame(this._tick);
   }
@@ -45,6 +49,14 @@ export class Engine {
       this.rafId = null;
     }
     window.removeEventListener('resize', this._handleResize);
+    document.removeEventListener('visibilitychange', this._handleVisibilityChange);
+  }
+
+  _handleVisibilityChange() {
+    // Reset timestamp when returning to the tab so no large delta jump occurs.
+    if (!document.hidden) {
+      this.lastTimestamp = performance.now();
+    }
   }
 
   _handleResize() {
@@ -75,6 +87,8 @@ export class Engine {
       this.stateManager.updateTime(delta);
     }
 
+    this.animations.update(delta);
+
     if (typeof this.onUpdate === 'function') {
       this.onUpdate(delta, this.elapsed);
     }
@@ -82,6 +96,7 @@ export class Engine {
     this.renderer.render({
       fps: this.fps,
       elapsed: this.elapsed,
+      delta,
       state: this.stateManager ? this.stateManager.getSnapshot() : null,
       input: this.inputManager ? this.inputManager.getSnapshot() : null,
     });

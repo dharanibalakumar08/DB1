@@ -39,6 +39,7 @@ export class TurbineChamberEnvironment {
 
   render(ctx, context = {}) {
     const { elapsed = 0 } = context;
+    this._elapsed = elapsed;
 
     ctx.save();
     this._drawBackdrop(ctx);
@@ -162,7 +163,12 @@ export class TurbineChamberEnvironment {
     ctx.textAlign = 'center';
     ctx.fillText(label, x + w / 2, y + 35);
 
-    // Small amber status indicator
+    // Small amber status indicator with smooth pulsing glow
+    const lampAlpha = 0.65 + 0.35 * Math.sin(this._elapsed * 3.2 + x * 0.05);
+    ctx.fillStyle = `rgba(240, 168, 48, ${lampAlpha * 0.35})`;
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h - 38, 10, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = PALETTE.amberGlow;
     ctx.beginPath();
     ctx.arc(x + w / 2, y + h - 38, 5, 0, Math.PI * 2);
