@@ -1,6 +1,6 @@
 import { CONFIG } from '../core/config.js';
 import { TurbineChamberEnvironment } from './environment.js';
-import { Flywheel } from '../entities/turbine.js';
+import { Flywheel } from '../entities/turbine.js?v=m11';
 import { Bolometer } from '../simulation/bolometer.js';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
@@ -143,6 +143,7 @@ export class Renderer {
     return {
       rpm: mainFlywheel ? mainFlywheel.getRpm() : 0,
       flywheelDirection: mainFlywheel ? mainFlywheel.getDirection() : 'STOPPED',
+      speedStatus: mainFlywheel ? mainFlywheel.getSpeedStatus() : 'STOPPED',
       bolometerHeat: bolometerReadings.length > 0 ? totalTemp / bolometerReadings.length : 0,
       activeSensors: bolometerReadings.length,
       bolometers: bolometerReadings,
@@ -177,9 +178,11 @@ export class Renderer {
     const stateLabel = state ? state.state : 'READY';
     const sim = state?.simulation;
     const rpmLabel = sim && typeof sim.rpm === 'number' ? ` | RPM: ${Math.abs(sim.rpm).toFixed(0)}` : '';
+    const dirLabel = sim?.flywheelDirection ? ` (${sim.flywheelDirection})` : '';
+    const statusLabel = sim?.speedStatus ? ` [${sim.speedStatus}]` : '';
     const heatLabel =
       sim && typeof sim.bolometerHeat === 'number' ? ` | AVG: ${sim.bolometerHeat.toFixed(1)}°C` : '';
-    ctx.fillText(`STATE: ${stateLabel}${rpmLabel}${heatLabel} | 1280x720 (16:9)`, 92, 26);
+    ctx.fillText(`STATE: ${stateLabel}${rpmLabel}${dirLabel}${statusLabel}${heatLabel} | 1280x720 (16:9)`, 92, 26);
 
     if (stateLabel === 'MENU') {
       ctx.textAlign = 'right';

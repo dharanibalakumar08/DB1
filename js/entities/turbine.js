@@ -16,7 +16,10 @@ export class Flywheel {
     this.targetVelocity = options.targetVelocity ?? this.angularVelocity;
     this.accelerationRate = options.accelerationRate ?? 3.5; // rad/s^2
     this.decelerationRate = options.decelerationRate ?? 2.5; // rad/s^2
-    this.maxAngularVelocity = options.maxAngularVelocity ?? (CONFIG.flywheel.maxRpm * Math.PI * 2) / 60;
+    this.minRpm = options.minRpm ?? CONFIG.flywheel.minRpm;
+    this.maxRpm = options.maxRpm ?? CONFIG.flywheel.maxRpm;
+    this.safeRpm = options.safeRpm ?? CONFIG.flywheel.safeRpm;
+    this.maxAngularVelocity = options.maxAngularVelocity ?? (this.maxRpm * Math.PI * 2) / 60;
     this.rimColor = options.rimColor ?? '#8c6239';
     this.rimHighlight = options.rimHighlight ?? '#c48f52';
     this.steelColor = options.steelColor ?? '#3b4a5e';
@@ -25,6 +28,23 @@ export class Flywheel {
 
   getRpm() {
     return (this.angularVelocity * 60) / (Math.PI * 2);
+  }
+
+  getAbsRpm() {
+    return Math.abs(this.getRpm());
+  }
+
+  getSpeedStatus() {
+    const absRpm = this.getAbsRpm();
+    if (absRpm < 0.1) return 'STOPPED';
+    if (absRpm >= this.maxRpm * 0.9) return 'CRITICAL';
+    if (absRpm >= this.safeRpm) return 'HIGH';
+    return 'SAFE';
+  }
+
+  setTargetRpm(rpm) {
+    const clampedRpm = Math.max(-this.maxRpm, Math.min(this.maxRpm, rpm));
+    this.setTargetVelocity((clampedRpm * Math.PI * 2) / 60);
   }
 
   getDirection() {
@@ -66,6 +86,12 @@ export class Flywheel {
     } else {
       this.angularVelocity += Math.sign(diff) * maxStep;
     }
+
+    // Enforce configured RPM safety limits strictly
+    this.angularVelocity = Math.max(
+      -this.maxAngularVelocity,
+      Math.min(this.maxAngularVelocity, this.angularVelocity)
+    );
 
     this.angle += this.angularVelocity * deltaSeconds;
     // Keep angle bounded within [-2PI, 2PI] to avoid float drift

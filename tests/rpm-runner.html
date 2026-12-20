@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>DYNAMO BOLOMETER — RPM Simulation Tests</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #090c10;
+      color: #d7e0ea;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    h1 { font-size: 18px; margin: 0 0 8px; color: #f0a830; }
+    #summary { margin: 0 0 16px; font-size: 14px; }
+    canvas {
+      display: block;
+      width: 680px;
+      height: 360px;
+      border: 1px solid #2c3847;
+      background: #0b0f14;
+      margin-bottom: 16px;
+    }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li {
+      padding: 8px 12px;
+      margin-bottom: 6px;
+      border: 1px solid #2c3847;
+      background: #11161d;
+      font-size: 13px;
+    }
+    .pass { color: #22c55e; font-weight: bold; }
+    .fail { color: #ef4444; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>DYNAMO BOLOMETER — Milestone 11 RPM Simulation Tests</h1>
+  <p id="summary">Running tests...</p>
+  <canvas id="rpm-canvas" width="680" height="360"></canvas>
+  <ul id="results"></ul>
+
+  <script type="module">
+    import { runRpmTests } from './rpm.test.js';
+
+    const canvas = document.getElementById('rpm-canvas');
+    const report = runRpmTests(canvas);
+    const summaryEl = document.getElementById('summary');
+    const listEl = document.getElementById('results');
+
+    summaryEl.textContent = report.passed
+      ? `ALL PASS (${report.total}/${report.total})`
+      : `FAILED (${report.failed}/${report.total} failed)`;
+    summaryEl.className = report.passed ? 'pass' : 'fail';
+
+    for (const item of report.results) {
+      const li = document.createElement('li');
+      const badge = document.createElement('span');
+      badge.className = item.status === 'PASS' ? 'pass' : 'fail';
+      badge.textContent = `[${item.status}] `;
+      li.appendChild(badge);
+      li.appendChild(document.createTextNode(item.error ? `${item.name} — ${item.error}` : item.name));
+      listEl.appendChild(li);
+    }
+  </script>
+</body>
+</html>
