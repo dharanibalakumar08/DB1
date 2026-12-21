@@ -4,7 +4,8 @@ import { Engine } from './core/engine.js?v=m29';
 import { GameStateManager, GameStates } from './core/state.js';
 import { InputManager } from './core/input.js';
 import { createCampaignLevelManager } from './levels/levelManager.js?v=m30fix';
-import { MenuController } from './ui/menuController.js?v=m29';
+import { MenuController } from './ui/menuController.js?v=m31';
+import { TutorialController } from './ui/tutorialController.js?v=m31';
 
 function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -38,10 +39,17 @@ function bootstrap() {
   });
 
   const overlayEl = document.getElementById('ui-overlay');
-  const menuController = new MenuController(overlayEl, {
+  let menuController = null;
+  const tutorialController = new TutorialController(overlayEl, {
+    onClose: () => {
+      if (menuController) menuController.render(stateManager.getSnapshot());
+    },
+  });
+  menuController = new MenuController(overlayEl, {
     stateManager,
     levelManager,
     renderer,
+    tutorialController,
   });
   menuController.attach();
 

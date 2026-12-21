@@ -5,11 +5,12 @@ import { GameStates } from '../core/state.js';
  * MENU (with level select), PAUSED, LEVEL_COMPLETE, GAME_OVER, and VICTORY.
  */
 export class MenuController {
-  constructor(overlayEl, { stateManager, levelManager, renderer } = {}) {
+  constructor(overlayEl, { stateManager, levelManager, renderer, tutorialController } = {}) {
     this.overlayEl = overlayEl ?? null;
     this.stateManager = stateManager ?? null;
     this.levelManager = levelManager ?? null;
     this.renderer = renderer ?? null;
+    this.tutorialController = tutorialController ?? null;
     this._unsubscribe = null;
   }
 
@@ -71,6 +72,7 @@ export class MenuController {
           <div class="db-levels">${levelButtons}</div>
           <div class="db-actions">
             <button class="db-btn db-primary" data-action="start">START CAMPAIGN (ENTER)</button>
+            <button class="db-btn" data-action="tutorial">TUTORIAL</button>
           </div>
         </div>`;
     } else if (state === GameStates.PAUSED) {
@@ -135,6 +137,9 @@ export class MenuController {
     };
 
     action('start', () => this.startLevel(this.levelManager?.currentLevelNumber ?? 1));
+    action('tutorial', () => {
+      if (this.tutorialController) this.tutorialController.replay();
+    });
     action('resume', () => this.stateManager.transitionTo(GameStates.PLAYING));
     action('retry', () => {
       if (this.levelManager) this.levelManager.retryCurrentLevel(this.renderer, this.stateManager);
