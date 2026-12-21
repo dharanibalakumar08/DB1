@@ -52,6 +52,45 @@ export class SimulationHud {
       25
     );
 
+    // Campaign objective panel (top-right) when a level is active
+    const lvlEval = sim.levelEvaluation;
+    if (lvlEval && Array.isArray(lvlEval.items) && lvlEval.items.length > 0) {
+      const panelW = 290;
+      const panelH = 38 + lvlEval.items.length * 18;
+      const panelX = this.width - panelW - 14;
+      const panelY = 48;
+
+      ctx.fillStyle = 'rgba(9, 12, 16, 0.84)';
+      ctx.fillRect(panelX, panelY, panelW, panelH);
+      ctx.strokeStyle = '#2a3544';
+      ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f0a830';
+      ctx.fillText(
+        `LVL ${lvlEval.levelNumber}: ${lvlEval.levelName}`,
+        panelX + 10,
+        panelY + 18
+      );
+      ctx.textAlign = 'right';
+      ctx.fillStyle = lvlEval.timeRemaining <= 15 ? '#ef4444' : '#7dd3fc';
+      ctx.fillText(
+        `${Math.ceil(lvlEval.timeRemaining)}s | SCR ${Math.round(state?.score ?? 0)}`,
+        panelX + panelW - 10,
+        panelY + 18
+      );
+
+      lvlEval.items.forEach((item, i) => {
+        const iy = panelY + 38 + i * 18;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = item.done ? '#22c55e' : '#d7e0ea';
+        ctx.fillText(`${item.done ? '✓' : '○'} ${item.label}`, panelX + 10, iy);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = item.done ? '#22c55e' : '#94a3b8';
+        ctx.fillText(item.detail, panelX + panelW - 10, iy);
+      });
+    }
+
     // Bottom industrial status bar
     const barY = this.height - 36;
     ctx.fillStyle = 'rgba(9, 12, 16, 0.84)';

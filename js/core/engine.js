@@ -168,6 +168,26 @@ export class Engine {
         if (this.stateManager && evalResult.scoreDelta > 0) {
           this.stateManager.addScore(evalResult.scoreDelta);
         }
+        if (this.stateManager) {
+          if (evalResult.status === 'COMPLETE') {
+            const bonus = Math.round(evalResult.timeRemaining * 5 + 100);
+            this.stateManager.addScore(bonus);
+            const finalScore = this.stateManager.getSnapshot().score;
+            this.levelManager.recordLevelCompletion(this.levelManager.currentLevelNumber, finalScore);
+            const nextState = this.levelManager.hasNextLevel()
+              ? GameStates.LEVEL_COMPLETE
+              : GameStates.VICTORY;
+            this.stateManager.transitionTo(nextState, {
+              level: this.levelManager.currentLevelNumber,
+              score: finalScore,
+            });
+          } else if (evalResult.status === 'FAILED') {
+            this.stateManager.transitionTo(GameStates.GAME_OVER, {
+              level: this.levelManager.currentLevelNumber,
+              reason: evalResult.reason,
+            });
+          }
+        }
       }
       if (this.stateManager && simSnapshot) {
         this.stateManager.updateSimulation(simSnapshot);
