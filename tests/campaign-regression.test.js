@@ -1,9 +1,9 @@
 import { CONFIG } from '../js/core/config.js';
-import { Engine } from '../js/core/engine.js?v=m29';
+import { Engine } from '../js/core/engine.js?v=g1441fix3';
 import { GameStateManager, GameStates } from '../js/core/state.js';
 import { InputManager } from '../js/core/input.js';
-import { Renderer } from '../js/rendering/renderer.js?v=g1441fix';
-import { createCampaignLevelManager } from '../js/levels/levelManager.js?v=g1441fix';
+import { Renderer } from '../js/rendering/renderer.js?v=g1441fix3';
+import { createCampaignLevelManager } from '../js/levels/levelManager.js?v=g1441fix3';
 import { MenuController } from '../js/ui/menuController.js?v=m29';
 
 function assert(condition, message) {
@@ -69,7 +69,18 @@ export function runCampaignRegressionTests(canvas, overlayEl) {
         }
 
         if (lvl < 5) {
-          assert(stateManager.is(GameStates.LEVEL_COMPLETE), `Level ${lvl} should reach LEVEL_COMPLETE, got ${stateManager.getState()}`);
+          if (!stateManager.is(GameStates.LEVEL_COMPLETE)) {
+            const disc = renderer.hiddenHeatSources.filter((h) => h.discovered).length;
+            const locked = renderer.signalProcessor.lockedCount;
+            const b0 = renderer.bolometers[0];
+            const b1 = renderer.bolometers[1];
+            const srcInfo = renderer.hiddenHeatSources
+              .map((h) => `${h.id}:disc=${h.discovered},sig=${h.detectionStrength.toFixed(2)}`)
+              .join('; ');
+            throw new Error(
+              `Level ${lvl} should reach LEVEL_COMPLETE, got ${stateManager.getState()} (disc=${disc}/${renderer.hiddenHeatSources.length}, locked=${locked}, BOL-L=${b0.temperature.toFixed(1)}C/${b0.getStatus()}, BOL-R=${b1.temperature.toFixed(1)}C/${b1.getStatus()}, sources=[${srcInfo}])`
+            );
+          }
           lm.advanceToNextLevel(renderer, stateManager);
           stateManager.transitionTo(GameStates.PLAYING, { level: lvl + 1 });
         } else {

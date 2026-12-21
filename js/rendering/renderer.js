@@ -1,13 +1,13 @@
 import { CONFIG } from '../core/config.js';
 import { TurbineChamberEnvironment } from './environment.js';
 import { Flywheel } from '../entities/turbine.js?v=g1441fix';
-import { Bolometer } from '../simulation/bolometer.js?v=m17';
+import { Bolometer } from '../simulation/bolometer.js?v=g1441fix3';
 import { CoilOutputSystem } from '../simulation/grid.js?v=m13';
 import { RotatingSpotlight } from '../entities/spotlight.js?v=m15';
 import { createDefaultHeatSources } from '../simulation/heatSources.js?v=m16';
 import { ThermalSignalProcessor } from '../simulation/signalProcessor.js?v=g1441fix';
 import { InteractionManager } from '../simulation/interaction.js?v=m19';
-import { SimulationHud } from './hudCanvas.js?v=m20';
+import { SimulationHud } from './hudCanvas.js?v=g1441fix3';
 import { UndergroundLighting } from './lighting.js?v=g1441';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
