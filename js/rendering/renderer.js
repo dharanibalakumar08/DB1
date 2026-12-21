@@ -4,6 +4,7 @@ import { Flywheel } from '../entities/turbine.js?v=m12';
 import { Bolometer } from '../simulation/bolometer.js?v=m14';
 import { CoilOutputSystem } from '../simulation/grid.js?v=m13';
 import { RotatingSpotlight } from '../entities/spotlight.js?v=m15';
+import { createDefaultHeatSources } from '../simulation/heatSources.js?v=m16';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
 export const LOGICAL_HEIGHT = CONFIG.display.logicalHeight;
@@ -68,6 +69,7 @@ export class Renderer {
         range: 620,
         autoSweep: false,
       });
+    this.hiddenHeatSources = options.hiddenHeatSources ?? createDefaultHeatSources();
 
     this.resize();
   }
@@ -145,6 +147,10 @@ export class Renderer {
       });
     }
 
+    for (const hs of this.hiddenHeatSources) {
+      heatSources.push(hs.toHeatSource());
+    }
+
     const bolometerReadings = [];
     let totalTemp = 0;
     for (const bolometer of this.bolometers) {
@@ -152,6 +158,22 @@ export class Renderer {
       const reading = bolometer.getReading();
       bolometerReadings.push(reading);
       totalTemp += reading.temperature;
+    }
+
+    let discoveredHeatSources = 0;
+    for (const hs of this.hiddenHeatSources) {
+      let maxSignal = 0;
+      for (const bolometer of this.bolometers) {
+        const alignment = bolometer.getAlignmentFactor(hs.x, hs.y);
+        const signal = hs.computeSignal(bolometer.x, bolometer.y, alignment);
+        if (signal > maxSignal) maxSignal = signal;
+      }
+      if (this.spotlight && this.spotlight.isPointIlluminated(hs.x, hs.y)) {
+        maxSignal = Math.min(1, maxSignal + 0.12);
+      }
+      if (hs.updateDetection(maxSignal)) {
+        discoveredHeatSources += 1;
+      }
     }
 
     const mainFlywheel = this.flywheels[0] ?? null;
@@ -173,6 +195,8 @@ export class Renderer {
       coilStatus: coil.status,
       coilEnergyKwh: coil.totalEnergyKwh,
       spotlightAngle: this.spotlight ? this.spotlight.angle : 0,
+      discoveredHeatSources,
+      totalHeatSources: this.hiddenHeatSources.length,
       bolometerHeat: bolometerReadings.length > 0 ? totalTemp / bolometerReadings.length : 0,
       activeSensors: bolometerReadings.length,
       bolometers: bolometerReadings,
@@ -191,6 +215,10 @@ export class Renderer {
 
     for (const flywheel of this.flywheels) {
       flywheel.render(ctx);
+    }
+
+    for (const hs of this.hiddenHeatSources) {
+      hs.render(ctx);
     }
 
     for (const bolometer of this.bolometers) {
@@ -223,8 +251,12 @@ export class Renderer {
         : '';
     const heatLabel =
       sim && typeof sim.bolometerHeat === 'number' ? ` | AVG: ${sim.bolometerHeat.toFixed(1)}°C` : '';
+    const hsLabel =
+      sim && typeof sim.totalHeatSources === 'number'
+        ? ` | HS: ${sim.discoveredHeatSources ?? 0}/${sim.totalHeatSources}`
+        : '';
     ctx.fillText(
-      `STATE: ${stateLabel}${rpmLabel}${dirLabel}${statusLabel}${torqueLabel}${outputLabel}${heatLabel} | 1280x720 (16:9)`,
+      `STATE: ${stateLabel}${rpmLabel}${dirLabel}${statusLabel}${torqueLabel}${outputLabel}${heatLabel}${hsLabel}`,
       92,
       26
     );

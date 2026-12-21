@@ -1,6 +1,6 @@
 import { CONFIG } from './core/config.js';
-import { Renderer } from './rendering/renderer.js?v=m12';
-import { Engine } from './core/engine.js?v=m12';
+import { Renderer } from './rendering/renderer.js?v=m16';
+import { Engine } from './core/engine.js?v=m16';
 import { GameStateManager, GameStates } from './core/state.js';
 import { InputManager } from './core/input.js';
 
