@@ -2,9 +2,9 @@ import { CONFIG } from '../core/config.js';
 import { HiddenHeatSource } from '../simulation/heatSources.js?v=m16';
 import { LEVEL_01 } from './level01.js?v=m22';
 import { LEVEL_02 } from './level02.js?v=m23';
-import { LEVEL_03 } from './level03.js?v=m24';
+import { LEVEL_03 } from './level03.js?v=m30fix';
 import { LEVEL_04 } from './level04.js?v=m25';
-import { LEVEL_05 } from './level05.js?v=m26';
+import { LEVEL_05 } from './level05.js?v=m30fix';
 
 const STORAGE_KEY = 'dynamo_bolometer_campaign_v1';
 

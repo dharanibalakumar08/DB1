@@ -27,11 +27,11 @@ export const LEVEL_05 = Object.freeze({
     initialAngle: Math.PI / 2,
   },
   heatSources: [
-    { id: 'L5-HS1', x: 420, y: 205, intensity: 46, range: 240 },
-    { id: 'L5-HS2', x: 860, y: 205, intensity: 44, range: 240 },
-    { id: 'L5-HS3', x: 440, y: 505, intensity: 50, range: 250 },
-    { id: 'L5-HS4', x: 840, y: 505, intensity: 48, range: 250 },
-    { id: 'L5-HS5', x: 640, y: 175, intensity: 54, range: 260 },
+    { id: 'L5-HS1', x: 430, y: 235, intensity: 48, range: 300 },
+    { id: 'L5-HS2', x: 850, y: 235, intensity: 46, range: 300 },
+    { id: 'L5-HS3', x: 445, y: 485, intensity: 50, range: 300 },
+    { id: 'L5-HS4', x: 835, y: 485, intensity: 48, range: 300 },
+    { id: 'L5-HS5', x: 640, y: 185, intensity: 54, range: 310 },
   ],
   objectives: {
     targetEnergyKwh: 0.018,

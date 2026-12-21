@@ -33,7 +33,7 @@ export function computeThermalSignal({
 export class ThermalSignalProcessor {
   constructor(options = {}) {
     this.detectionThreshold = options.detectionThreshold ?? 0.25;
-    this.lockThreshold = options.lockThreshold ?? 0.6;
+    this.lockThreshold = options.lockThreshold ?? 0.5;
     this.smoothingRate = options.smoothingRate ?? 6.0;
     this.filteredSignal = 0;
     this.peakSignal = 0;

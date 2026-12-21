@@ -2,8 +2,8 @@ import { CONFIG } from '../js/core/config.js';
 import { Engine } from '../js/core/engine.js?v=m29';
 import { GameStateManager, GameStates } from '../js/core/state.js';
 import { InputManager } from '../js/core/input.js';
-import { Renderer } from '../js/rendering/renderer.js?v=m20';
-import { createCampaignLevelManager } from '../js/levels/levelManager.js?v=m28';
+import { Renderer } from '../js/rendering/renderer.js?v=m30fix';
+import { createCampaignLevelManager } from '../js/levels/levelManager.js?v=m30fix';
 import { MenuController } from '../js/ui/menuController.js?v=m29';
 
 function assert(condition, message) {
@@ -57,8 +57,20 @@ export function runCampaignRegressionTests(canvas, overlayEl) {
         renderer.hiddenHeatSources.forEach((hs) => {
           hs.discovered = true;
         });
+        // Genuinely aim both bolometers at the first two heat sources to achieve real signal locks
+        if (renderer.hiddenHeatSources[0]) {
+          renderer.bolometers[0].aimAt(renderer.hiddenHeatSources[0].x, renderer.hiddenHeatSources[0].y);
+          renderer.bolometers[0].aimOffset = renderer.bolometers[0].targetAimOffset;
+          renderer.bolometers[0].orientation =
+            renderer.bolometers[0].baseOrientation + renderer.bolometers[0].aimOffset;
+        }
+        if (renderer.hiddenHeatSources[1]) {
+          renderer.bolometers[1].aimAt(renderer.hiddenHeatSources[1].x, renderer.hiddenHeatSources[1].y);
+          renderer.bolometers[1].aimOffset = renderer.bolometers[1].targetAimOffset;
+          renderer.bolometers[1].orientation =
+            renderer.bolometers[1].baseOrientation + renderer.bolometers[1].aimOffset;
+        }
         renderer.coilOutput.totalEnergyKwh = 0.05;
-        renderer.signalProcessor.lockedCount = 3;
         lm.rpmHoldTimer = 6;
 
         engine.stepSimulation(0.05);

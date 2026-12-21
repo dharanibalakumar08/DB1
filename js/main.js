@@ -1,9 +1,9 @@
 import { CONFIG } from './core/config.js';
-import { Renderer } from './rendering/renderer.js?v=m20';
+import { Renderer } from './rendering/renderer.js?v=m30fix';
 import { Engine } from './core/engine.js?v=m29';
 import { GameStateManager, GameStates } from './core/state.js';
 import { InputManager } from './core/input.js';
-import { createCampaignLevelManager } from './levels/levelManager.js?v=m28';
+import { createCampaignLevelManager } from './levels/levelManager.js?v=m30fix';
 import { MenuController } from './ui/menuController.js?v=m29';
 
 function bootstrap() {

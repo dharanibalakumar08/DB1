@@ -5,7 +5,7 @@ import { Bolometer } from '../simulation/bolometer.js?v=m17';
 import { CoilOutputSystem } from '../simulation/grid.js?v=m13';
 import { RotatingSpotlight } from '../entities/spotlight.js?v=m15';
 import { createDefaultHeatSources } from '../simulation/heatSources.js?v=m16';
-import { ThermalSignalProcessor } from '../simulation/signalProcessor.js?v=m18';
+import { ThermalSignalProcessor } from '../simulation/signalProcessor.js?v=m30fix';
 import { InteractionManager } from '../simulation/interaction.js?v=m19';
 import { SimulationHud } from './hudCanvas.js?v=m20';
 

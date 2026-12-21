@@ -27,10 +27,10 @@ export const LEVEL_03 = Object.freeze({
     initialAngle: Math.PI / 2,
   },
   heatSources: [
-    { id: 'L3-HS1', x: 430, y: 215, intensity: 34, range: 230 },
-    { id: 'L3-HS2', x: 850, y: 225, intensity: 32, range: 230 },
-    { id: 'L3-HS3', x: 455, y: 495, intensity: 38, range: 240 },
-    { id: 'L3-HS4', x: 830, y: 485, intensity: 36, range: 240 },
+    { id: 'L3-HS1', x: 430, y: 235, intensity: 42, range: 290 },
+    { id: 'L3-HS2', x: 850, y: 240, intensity: 40, range: 290 },
+    { id: 'L3-HS3', x: 455, y: 485, intensity: 44, range: 290 },
+    { id: 'L3-HS4', x: 830, y: 480, intensity: 42, range: 290 },
   ],
   objectives: {
     discoverHeatSources: 4,
