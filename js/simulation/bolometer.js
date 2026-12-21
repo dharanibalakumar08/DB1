@@ -31,6 +31,9 @@ export class Bolometer {
 
     this.absorbedHeat = options.absorbedHeat ?? 0;
     this.thermalResponse = this._computeNormalizedResponse();
+    this.cooldownThresholdC = options.cooldownThresholdC ?? this.warningTempC * 0.85;
+    this.overheated = options.overheated ?? this.temperature >= this.criticalTempC;
+    this.overloadDuration = 0;
     this._pulsePhase = options.pulsePhase ?? 0;
   }
 
@@ -73,9 +76,32 @@ export class Bolometer {
   }
 
   /**
-   * Returns thermal status label based on warning/critical thresholds.
+   * Returns effective sensitivity degraded by warning/overheated thermal states.
+   */
+  getEffectiveSensitivity() {
+    if (this.overheated) return this.sensitivity * 0.25;
+    if (this.temperature >= this.warningTempC) return this.sensitivity * 0.75;
+    return this.sensitivity;
+  }
+
+  /**
+   * Applies an immediate manual cooling vent drop (e.g. player interaction).
+   */
+  coolDown(deltaTempC = 15) {
+    if (typeof deltaTempC !== 'number' || deltaTempC <= 0) return this.temperature;
+    this.temperature = Math.max(this.ambientTempC, this.temperature - deltaTempC);
+    if (this.overheated && this.temperature <= this.cooldownThresholdC) {
+      this.overheated = false;
+    }
+    this.thermalResponse = this._computeNormalizedResponse();
+    return this.temperature;
+  }
+
+  /**
+   * Returns thermal status label based on warning/critical/overheated thresholds.
    */
   getStatus() {
+    if (this.overheated) return 'OVERHEATED';
     if (this.temperature >= this.criticalTempC) return 'CRITICAL';
     if (this.temperature >= this.warningTempC) return 'WARNING';
     return 'NOMINAL';
@@ -90,6 +116,8 @@ export class Bolometer {
       temperature: this.temperature,
       absorbedHeat: this.absorbedHeat,
       thermalResponse: this.thermalResponse,
+      overheated: this.overheated,
+      effectiveSensitivity: this.getEffectiveSensitivity(),
       status: this.getStatus(),
     };
   }
@@ -119,15 +147,17 @@ export class Bolometer {
 
     this._pulsePhase += deltaSeconds * 4;
 
-    // Smoothly rotate aimOffset toward targetAimOffset
-    const aimDiff = this.targetAimOffset - this.aimOffset;
-    const maxAimStep = this.aimSpeed * deltaSeconds;
-    if (Math.abs(aimDiff) <= maxAimStep) {
-      this.aimOffset = this.targetAimOffset;
-    } else {
-      this.aimOffset += Math.sign(aimDiff) * maxAimStep;
+    // Smoothly rotate aimOffset toward targetAimOffset (locked while overheated)
+    if (!this.overheated) {
+      const aimDiff = this.targetAimOffset - this.aimOffset;
+      const maxAimStep = this.aimSpeed * deltaSeconds;
+      if (Math.abs(aimDiff) <= maxAimStep) {
+        this.aimOffset = this.targetAimOffset;
+      } else {
+        this.aimOffset += Math.sign(aimDiff) * maxAimStep;
+      }
+      this.orientation = this.baseOrientation + this.aimOffset;
     }
-    this.orientation = this.baseOrientation + this.aimOffset;
 
     let totalFlux = 0;
 
@@ -147,17 +177,27 @@ export class Bolometer {
       }
     }
 
-    this.absorbedHeat = totalFlux * this.sensitivity;
+    this.absorbedHeat = totalFlux * this.getEffectiveSensitivity();
 
     // Heating term proportional to absorbed radiant flux
     const heating = this.absorbedHeat * this.heatGainFactor * 60 * deltaSeconds;
-    // Newton-like cooling toward ambient temperature
+    // Newton-like cooling toward ambient temperature (boosted during emergency overheat cooldown)
+    const coolingMultiplier = this.overheated ? 1.65 : 1.0;
     const cooling = ((this.temperature - this.ambientTempC) / Math.max(1, this.criticalTempC - this.ambientTempC))
       * this.coolingRate
+      * coolingMultiplier
       * deltaSeconds;
 
     const maxTemp = this.criticalTempC * 1.4;
     this.temperature = Math.max(this.ambientTempC, Math.min(maxTemp, this.temperature + heating - cooling));
+
+    if (this.temperature >= this.criticalTempC) {
+      this.overheated = true;
+      this.overloadDuration += deltaSeconds;
+    } else if (this.overheated && this.temperature <= this.cooldownThresholdC) {
+      this.overheated = false;
+    }
+
     this.thermalResponse = this._computeNormalizedResponse();
   }
 
@@ -244,7 +284,12 @@ export class Bolometer {
     }
 
     ctx.fillStyle = '#0f1620';
-    ctx.strokeStyle = status === 'CRITICAL' ? '#ef4444' : status === 'WARNING' ? '#f59e0b' : '#38bdf8';
+    ctx.strokeStyle =
+      status === 'OVERHEATED' || status === 'CRITICAL'
+        ? '#ef4444'
+        : status === 'WARNING'
+          ? '#f59e0b'
+          : '#38bdf8';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(headX, 0, r * 0.42, 0, Math.PI * 2);
@@ -253,7 +298,7 @@ export class Bolometer {
 
     // Inner glowing core
     ctx.fillStyle =
-      status === 'CRITICAL'
+      status === 'OVERHEATED' || status === 'CRITICAL'
         ? '#ef4444'
         : status === 'WARNING'
           ? '#f59e0b'
@@ -264,7 +309,11 @@ export class Bolometer {
 
     // Indicator lights along top edge of housing
     const lightColor =
-      status === 'CRITICAL' ? '#ef4444' : status === 'WARNING' ? '#f59e0b' : '#22c55e';
+      status === 'OVERHEATED' || status === 'CRITICAL'
+        ? '#ef4444'
+        : status === 'WARNING'
+          ? '#f59e0b'
+          : '#22c55e';
     ctx.fillStyle = lightColor;
     ctx.beginPath();
     ctx.arc(-r * 0.35, -r * 0.5, 3, 0, Math.PI * 2);
@@ -288,7 +337,11 @@ export class Bolometer {
     const width = 122;
     const height = 32;
     const borderColor =
-      status === 'CRITICAL' ? '#ef4444' : status === 'WARNING' ? '#f59e0b' : '#425166';
+      status === 'OVERHEATED' || status === 'CRITICAL'
+        ? '#ef4444'
+        : status === 'WARNING'
+          ? '#f59e0b'
+          : '#425166';
 
     ctx.fillStyle = 'rgba(11, 16, 23, 0.88)';
     ctx.fillRect(-width / 2, badgeY - 12, width, height);
@@ -301,7 +354,12 @@ export class Bolometer {
     ctx.fillStyle = '#d7e0ea';
     ctx.fillText(`${this.id}  ${this.temperature.toFixed(1)}°C`, 0, badgeY + 1);
 
-    ctx.fillStyle = status === 'CRITICAL' ? '#fca5a5' : status === 'WARNING' ? '#fcd34d' : '#7dd3fc';
+    ctx.fillStyle =
+      status === 'OVERHEATED' || status === 'CRITICAL'
+        ? '#fca5a5'
+        : status === 'WARNING'
+          ? '#fcd34d'
+          : '#7dd3fc';
     const pct = Math.round(this.thermalResponse * 100);
     ctx.fillText(`${status} | ${pct}%`, 0, badgeY + 14);
   }
