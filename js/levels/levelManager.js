@@ -142,7 +142,16 @@ export class LevelManager {
         fw.maxAngularVelocity = (fw.maxRpm * Math.PI * 2) / 60;
         fw.maxBackspinTorque = level.flywheel.maxBackspinTorque ?? CONFIG.flywheel.maxBackspinTorque;
         fw.inertia = level.flywheel.inertia ?? CONFIG.flywheel.inertia;
+        fw.spikeMagnitude = level.flywheel.spikeMagnitude ?? (level.number >= 2 ? (level.number - 1) * 105 : 0);
+        fw.spikeInterval = level.flywheel.spikeInterval ?? Math.max(4.5, 11 - level.number * 1.3);
+        fw._spikeTimer = 0;
+        fw._activeSpikeRemaining = 0;
+        fw.activeSpikeTorque = 0;
         fw.appliedTorque = 0;
+      }
+
+      if (renderer.lighting && typeof renderer.lighting.setDarknessForLevel === 'function') {
+        renderer.lighting.setDarknessForLevel(level.number);
       }
 
       // Configure bolometers

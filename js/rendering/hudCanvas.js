@@ -45,6 +45,7 @@ export class SimulationHud {
     const dir = sim.flywheelDirection ?? 'STOPPED';
     const speedStatus = sim.speedStatus ?? 'STOPPED';
     const trq = typeof sim.backspinTorque === 'number' ? sim.backspinTorque.toFixed(0) : '0';
+    const spikeTag = sim.spikeActive ? ' [SPIKE!]' : '';
     const outKw = typeof sim.gridOutputKw === 'number' ? sim.gridOutputKw.toFixed(1) : '0.0';
     const sigPct = typeof sim.thermalSignal === 'number' ? Math.round(sim.thermalSignal * 100) : 0;
     const sigQual = sim.signalQuality ?? 'SCANNING';
@@ -52,9 +53,9 @@ export class SimulationHud {
     const hsTot = sim.totalHeatSources ?? 0;
     const spotMode = sim.spotlightAuto ? 'AUTO' : 'MANUAL';
 
-    ctx.fillStyle = '#d7e0ea';
+    ctx.fillStyle = sim.spikeActive ? '#fca5a5' : '#d7e0ea';
     ctx.fillText(
-      `STATE: ${stateLabel} | RPM: ${rpm} (${dir}) [${speedStatus}] | TRQ: ${trq} N·m | COIL: ${outKw} kW | SIG: ${sigPct}% (${sigQual}) | HS: ${hsDisc}/${hsTot} | SPOT: ${spotMode}`,
+      `STATE: ${stateLabel} | RPM: ${rpm} (${dir}) [${speedStatus}] | TRQ: ${trq} N·m${spikeTag} | COIL: ${outKw} kW | SIG: ${sigPct}% (${sigQual}) | HS: ${hsDisc}/${hsTot} | SPOT: ${spotMode}`,
       80,
       25
     );
@@ -137,7 +138,7 @@ export class SimulationHud {
     } else if (stateLabel === 'PLAYING') {
       ctx.fillStyle = '#7dd3fc';
       ctx.fillText(
-        'W/S/A/D: SPIN | SPACE: BRAKE | MOUSE: AIM | L: SPOTLIGHT | CLICK: VENT/INTERACT | P: PAUSE',
+        'W/S: RPM | A/D/J/L: SPOTLIGHT | U/O: VENT | SPACE: BRAKE | M: MAP | P: PAUSE',
         this.width - 16,
         barY + 22
       );

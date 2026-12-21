@@ -1,15 +1,18 @@
 const HINTS_STORAGE_KEY = 'dynamo_bolometer_hints_v1';
 
 export const CONTROLS_REFERENCE = Object.freeze([
-  { keys: 'W / D / Up / Right', action: 'Accelerate flywheel clockwise (CW)' },
-  { keys: 'A / Left', action: 'Accelerate flywheel counterclockwise (CCW)' },
-  { keys: 'S / Down', action: 'Decelerate flywheel smoothly' },
+  { keys: 'W / Up', action: 'Increase flywheel RPM (CW)' },
+  { keys: 'S / Down', action: 'Decrease flywheel RPM' },
+  { keys: 'A / D / J / L', action: 'Rotate underground spotlight left / right' },
+  { keys: 'T', action: 'Toggle spotlight auto-sweep mode' },
+  { keys: 'U / O', action: 'Emergency vent Left (BOL-L) / Right (BOL-R) bolometer' },
   { keys: 'SPACE', action: 'Apply emergency brake to stop flywheel' },
   { keys: 'MOUSE MOVE', action: 'Aim BOL-L, BOL-R, and spotlight' },
-  { keys: 'L', action: 'Toggle spotlight auto-sweep mode' },
   { keys: 'CLICK BOLOMETER', action: 'Manual emergency vent cooling (-18°C)' },
+  { keys: 'M', action: 'Open / close 5-level Campaign Map' },
   { keys: 'P / ESC', action: 'Pause / resume simulation' },
   { keys: 'R', action: 'Retry current level (when paused or failed)' },
+  { keys: 'ENTER', action: 'Start campaign, advance level, or restart' },
 ]);
 
 export const CONTEXTUAL_HINTS = Object.freeze({

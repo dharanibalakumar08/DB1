@@ -60,11 +60,16 @@ export class ThermalSignalProcessor {
           typeof sensor.getAlignmentFactor === 'function'
             ? sensor.getAlignmentFactor(source.x, source.y)
             : 1;
-        const spotlightBonus =
-          spotlight && typeof spotlight.isPointIlluminated === 'function' && spotlight.isPointIlluminated(source.x, source.y)
-            ? 0.12
-            : 0;
-        const sig = computeThermalSignal({ source, sensor, alignment, spotlightBonus });
+        const isIlluminated =
+          !spotlight ||
+          typeof spotlight.isPointIlluminated !== 'function' ||
+          spotlight.isPointIlluminated(source.x, source.y);
+        const spotlightBonus = spotlight && isIlluminated ? 0.16 : 0;
+        let sig = computeThermalSignal({ source, sensor, alignment, spotlightBonus });
+        // Unlit hidden heat sources outside the spotlight cone are heavily attenuated
+        if (spotlight && !isIlluminated) {
+          sig *= 0.3;
+        }
         if (sig > bestSignal) bestSignal = sig;
       }
 

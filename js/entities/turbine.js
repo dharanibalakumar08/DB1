@@ -32,6 +32,12 @@ export class Flywheel {
     this.appliedTorque = 0;
     this.backspinTorque = 0;
     this.netTorque = 0;
+    this.spikeInterval = options.spikeInterval ?? 9; // seconds between hydrodynamic spikes
+    this.spikeMagnitude = options.spikeMagnitude ?? 0; // N*m (configured per level)
+    this.spikeDuration = options.spikeDuration ?? 1.2;
+    this._spikeTimer = 0;
+    this._activeSpikeRemaining = 0;
+    this.activeSpikeTorque = 0;
     this.rimColor = options.rimColor ?? '#8c6239';
     this.rimHighlight = options.rimHighlight ?? '#c48f52';
     this.steelColor = options.steelColor ?? '#3b4a5e';
@@ -76,6 +82,8 @@ export class Flywheel {
       appliedTorque: this.appliedTorque,
       backspinTorque: this.backspinTorque,
       netTorque: this.netTorque,
+      activeSpikeTorque: this.activeSpikeTorque,
+      spikeActive: this._activeSpikeRemaining > 0,
     };
   }
 
@@ -125,12 +133,31 @@ export class Flywheel {
       Math.min(this.maxAngularVelocity, this.angularVelocity)
     );
 
+    // Hydrodynamic backspin torque spikes when spinning under load
+    this.activeSpikeTorque = 0;
+    if (this.spikeMagnitude > 0 && Math.abs(this.angularVelocity) > 2.0) {
+      if (this._activeSpikeRemaining > 0) {
+        this._activeSpikeRemaining = Math.max(0, this._activeSpikeRemaining - deltaSeconds);
+        this.activeSpikeTorque = -Math.sign(this.angularVelocity) * this.spikeMagnitude;
+        const spikeAccel = computeAngularAcceleration(this.activeSpikeTorque, this.inertia);
+        this.angularVelocity += spikeAccel * deltaSeconds * 0.45;
+        this.targetVelocity += spikeAccel * deltaSeconds * 0.25;
+      } else {
+        this._spikeTimer += deltaSeconds;
+        if (this._spikeTimer >= this.spikeInterval) {
+          this._spikeTimer = 0;
+          this._activeSpikeRemaining = this.spikeDuration;
+        }
+      }
+    }
+
     // Update live backspin and net torque telemetry
-    this.backspinTorque = computeBackspinTorque(
-      this.angularVelocity,
-      this.maxBackspinTorque,
-      this.maxAngularVelocity
-    );
+    this.backspinTorque =
+      computeBackspinTorque(
+        this.angularVelocity,
+        this.maxBackspinTorque,
+        this.maxAngularVelocity
+      ) + this.activeSpikeTorque;
     this.netTorque = computeNetTorque({
       appliedTorque: this.appliedTorque,
       backspinTorque: this.backspinTorque,

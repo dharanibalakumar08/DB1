@@ -13,7 +13,54 @@ export class MenuController {
     this.tutorialController = tutorialController ?? null;
     this.helpController = helpController ?? null;
     this.settingsController = settingsController ?? null;
+    this._mapOpen = false;
     this._unsubscribe = null;
+  }
+
+  toggleMap() {
+    if (!this.overlayEl || !this.levelManager) return false;
+    this._mapOpen = !this._mapOpen;
+    if (this._mapOpen) {
+      this._renderCampaignMap();
+    } else if (this.stateManager) {
+      this.render(this.stateManager.getSnapshot());
+    }
+    return this._mapOpen;
+  }
+
+  _renderCampaignMap() {
+    if (!this.overlayEl || !this.levelManager) return;
+    const levels = this.levelManager.getAllLevels();
+    const unlocked = this.levelManager.getUnlockedLevel();
+    const currentNum = this.levelManager.currentLevelNumber;
+
+    const rows = levels
+      .map((lvl) => {
+        const isUnlocked = lvl.number <= unlocked;
+        const isCurrent = lvl.number === currentNum;
+        const best = this.levelManager.getHighScore(lvl.number);
+        const tag = isCurrent ? '[CURRENT]' : best > 0 ? `[CLEARED · BEST ${best}]` : isUnlocked ? '[UNLOCKED]' : '[LOCKED]';
+        return `<button class="db-level-btn" data-level="${lvl.number}" ${isUnlocked ? '' : 'disabled'} style="text-align:left;">
+          <div><strong>LVL ${lvl.number}: ${lvl.name}</strong> <span style="color:#f0a830;">${tag}</span></div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:2px;">${lvl.description}</div>
+        </button>`;
+      })
+      .join('');
+
+    this.overlayEl.classList.add('active');
+    this.overlayEl.innerHTML = `
+      <div class="db-panel" role="dialog" aria-label="Campaign Map">
+        <h2>CAMPAIGN MAP (M)</h2>
+        <p class="db-sub">Select any unlocked turbine chamber</p>
+        <div class="db-levels">${rows}</div>
+        <div class="db-actions">
+          <button class="db-btn db-primary" data-action="close-map" aria-label="Close Campaign Map">RETURN TO GAME (M)</button>
+        </div>
+      </div>`;
+
+    this._bindButtons();
+    const closeBtn = this.overlayEl.querySelector('[data-action="close-map"]');
+    if (closeBtn) closeBtn.addEventListener('click', () => this.toggleMap());
   }
 
   attach() {
@@ -37,7 +84,12 @@ export class MenuController {
   startLevel(levelNumber) {
     if (!this.levelManager || !this.stateManager) return false;
     if (!this.levelManager.canSelectLevel(levelNumber)) return false;
+    this._mapOpen = false;
     this.levelManager.loadLevel(levelNumber, this.renderer, this.stateManager);
+    if (this.stateManager.is(GameStates.PLAYING)) {
+      this.render(this.stateManager.getSnapshot());
+      return true;
+    }
     return this.stateManager.transitionTo(GameStates.PLAYING, { level: levelNumber });
   }
 

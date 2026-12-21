@@ -113,6 +113,10 @@ export class Engine {
         }
         this.stateManager.transitionTo(GameStates.PLAYING);
       }
+    } else if (this.inputManager.isKeyPressed('KeyM')) {
+      if (typeof this.onToggleMap === 'function') {
+        this.onToggleMap();
+      }
     }
   }
 
@@ -131,14 +135,43 @@ export class Engine {
     if (this.inputManager.isKeyHeld('KeyS') || this.inputManager.isKeyHeld('ArrowDown')) {
       flywheel.decelerate(torqueStep);
     }
-    if (this.inputManager.isKeyHeld('KeyD') || this.inputManager.isKeyHeld('ArrowRight')) {
-      flywheel.accelerate(torqueStep);
-    }
-    if (this.inputManager.isKeyHeld('KeyA') || this.inputManager.isKeyHeld('ArrowLeft')) {
-      flywheel.accelerate(-torqueStep);
-    }
     if (this.inputManager.isKeyPressed('Space')) {
       flywheel.stop();
+    }
+
+    // Spotlight keyboard rotation (A/D, ArrowLeft/ArrowRight, J/L) and auto-sweep toggle (T)
+    if (this.renderer.spotlight) {
+      const spot = this.renderer.spotlight;
+      const spotStep = 1.8 * delta;
+      if (
+        this.inputManager.isKeyHeld('KeyA') ||
+        this.inputManager.isKeyHeld('ArrowLeft') ||
+        this.inputManager.isKeyHeld('KeyJ')
+      ) {
+        spot.autoSweep = false;
+        spot.setAngle(spot.targetAngle + spotStep);
+      }
+      if (
+        this.inputManager.isKeyHeld('KeyD') ||
+        this.inputManager.isKeyHeld('ArrowRight') ||
+        this.inputManager.isKeyHeld('KeyL')
+      ) {
+        spot.autoSweep = false;
+        spot.setAngle(spot.targetAngle - spotStep);
+      }
+      if (this.inputManager.isKeyPressed('KeyT')) {
+        spot.toggleAutoSweep();
+      }
+    }
+
+    // Quick bolometer vent/select keys: U (left BOL-L), O (right BOL-R)
+    if (Array.isArray(this.renderer.bolometers)) {
+      if (this.inputManager.isKeyPressed('KeyU') && this.renderer.bolometers[0]) {
+        this.renderer.bolometers[0].coolDown(18);
+      }
+      if (this.inputManager.isKeyPressed('KeyO') && this.renderer.bolometers[1]) {
+        this.renderer.bolometers[1].coolDown(18);
+      }
     }
 
     // Aim radiant bolometer sensors and spotlight smoothly toward mouse position inside canvas
@@ -150,11 +183,15 @@ export class Engine {
         }
       }
     }
-    if (this.renderer.spotlight) {
-      if (this.inputManager.isKeyPressed('KeyL')) {
-        this.renderer.spotlight.toggleAutoSweep();
-      }
-      if (mouse.inside && !this.renderer.spotlight.autoSweep) {
+    if (this.renderer.spotlight && mouse.inside && !this.renderer.spotlight.autoSweep) {
+      const kbRotating =
+        this.inputManager.isKeyHeld('KeyA') ||
+        this.inputManager.isKeyHeld('KeyD') ||
+        this.inputManager.isKeyHeld('KeyJ') ||
+        this.inputManager.isKeyHeld('KeyL') ||
+        this.inputManager.isKeyHeld('ArrowLeft') ||
+        this.inputManager.isKeyHeld('ArrowRight');
+      if (!kbRotating) {
         this.renderer.spotlight.aimAt(mouse.x, mouse.y);
       }
     }

@@ -179,10 +179,10 @@ export class Bolometer {
 
     this.absorbedHeat = totalFlux * this.getEffectiveSensitivity();
 
-    // Heating term proportional to absorbed radiant flux
-    const heating = this.absorbedHeat * this.heatGainFactor * 60 * deltaSeconds;
+    // Realistic thermal heating proportional to absorbed radiant flux
+    const heating = this.absorbedHeat * this.heatGainFactor * 4.5 * deltaSeconds;
     // Newton-like cooling toward ambient temperature (boosted during emergency overheat cooldown)
-    const coolingMultiplier = this.overheated ? 1.65 : 1.0;
+    const coolingMultiplier = this.overheated ? 1.8 : 1.0;
     const cooling = ((this.temperature - this.ambientTempC) / Math.max(1, this.criticalTempC - this.ambientTempC))
       * this.coolingRate
       * coolingMultiplier

@@ -8,6 +8,7 @@ import { createDefaultHeatSources } from '../simulation/heatSources.js?v=m16';
 import { ThermalSignalProcessor } from '../simulation/signalProcessor.js?v=m30fix';
 import { InteractionManager } from '../simulation/interaction.js?v=m19';
 import { SimulationHud } from './hudCanvas.js?v=m20';
+import { UndergroundLighting } from './lighting.js?v=g1441';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
 export const LOGICAL_HEIGHT = CONFIG.display.logicalHeight;
@@ -78,6 +79,9 @@ export class Renderer {
       options.interactionManager ??
       new InteractionManager({ width: this.logicalWidth, height: this.logicalHeight });
     this.hud = options.hud ?? new SimulationHud({ width: this.logicalWidth, height: this.logicalHeight });
+    this.lighting =
+      options.lighting ??
+      new UndergroundLighting({ width: this.logicalWidth, height: this.logicalHeight, darknessAlpha: 0.88 });
 
     this._registerMachineryInteractions();
     this.resize();
@@ -185,6 +189,9 @@ export class Renderer {
     if (this.spotlight) {
       this.spotlight.update(delta);
     }
+    if (this.lighting) {
+      this.lighting.update(delta);
+    }
 
     const heatSources = [];
     for (const flywheel of this.flywheels) {
@@ -233,6 +240,7 @@ export class Renderer {
       speedStatus: mainFlywheel ? mainFlywheel.getSpeedStatus() : 'STOPPED',
       backspinTorque: torque.backspinTorque,
       netTorque: torque.netTorque,
+      spikeActive: Boolean(torque.spikeActive),
       gridOutputKw: coil.outputKw,
       coilStatus: coil.status,
       coilEnergyKwh: coil.totalEnergyKwh,
@@ -268,6 +276,11 @@ export class Renderer {
 
     for (const bolometer of this.bolometers) {
       bolometer.render(ctx);
+    }
+
+    // Apply genuine underground darkness mask revealing only the spotlight cone
+    if (this.lighting) {
+      this.lighting.render(ctx, this.spotlight, this.bolometers);
     }
 
     if (this.spotlight) {
