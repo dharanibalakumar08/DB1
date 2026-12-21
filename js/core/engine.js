@@ -14,6 +14,7 @@ export class Engine {
     this.renderer = renderer;
     this.stateManager = options.stateManager ?? null;
     this.inputManager = options.inputManager ?? null;
+    this.levelManager = options.levelManager ?? null;
     this.animations = options.animations ?? new AnimationManager();
     this.targetFps = options.targetFps ?? CONFIG.display.targetFps;
     this.maxDelta = options.maxDelta ?? CONFIG.display.maxDelta;
@@ -161,6 +162,13 @@ export class Engine {
 
     if (typeof this.renderer.updateSimulation === 'function') {
       const simSnapshot = this.renderer.updateSimulation(delta);
+      if (this.levelManager && this.levelManager.currentLevel) {
+        const evalResult = this.levelManager.evaluate(delta, simSnapshot, this.renderer);
+        simSnapshot.levelEvaluation = evalResult;
+        if (this.stateManager && evalResult.scoreDelta > 0) {
+          this.stateManager.addScore(evalResult.scoreDelta);
+        }
+      }
       if (this.stateManager && simSnapshot) {
         this.stateManager.updateSimulation(simSnapshot);
       }
