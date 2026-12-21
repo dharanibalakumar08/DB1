@@ -1,8 +1,10 @@
 import { CONFIG } from './core/config.js';
 import { Renderer } from './rendering/renderer.js?v=m20';
-import { Engine } from './core/engine.js?v=m20';
+import { Engine } from './core/engine.js?v=m29';
 import { GameStateManager, GameStates } from './core/state.js';
 import { InputManager } from './core/input.js';
+import { createCampaignLevelManager } from './levels/levelManager.js?v=m28';
+import { MenuController } from './ui/menuController.js?v=m29';
 
 function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -24,12 +26,24 @@ function bootstrap() {
   });
   inputManager.attach();
 
+  const levelManager = createCampaignLevelManager();
+  levelManager.loadLevel(1, renderer, stateManager);
+
   const engine = new Engine(renderer, {
     stateManager,
     inputManager,
+    levelManager,
     targetFps: CONFIG.display.targetFps,
     maxDelta: CONFIG.display.maxDelta,
   });
+
+  const overlayEl = document.getElementById('ui-overlay');
+  const menuController = new MenuController(overlayEl, {
+    stateManager,
+    levelManager,
+    renderer,
+  });
+  menuController.attach();
 
   // Transition from BOOT to MENU once core systems are initialized
   stateManager.transitionTo(GameStates.MENU);
@@ -42,6 +56,8 @@ function bootstrap() {
     renderer,
     stateManager,
     inputManager,
+    levelManager,
+    menuController,
     GameStates,
     logicalWidth: CONFIG.display.logicalWidth,
     logicalHeight: CONFIG.display.logicalHeight,
