@@ -82,11 +82,35 @@ export class Engine {
         this.stateManager.transitionTo(GameStates.PLAYING);
       }
     } else if (this.inputManager.isKeyPressed('Enter')) {
-      if (
-        current === GameStates.MENU ||
-        current === GameStates.GAME_OVER ||
-        current === GameStates.VICTORY
-      ) {
+      if (current === GameStates.MENU) {
+        if (this.levelManager && !this.levelManager.currentLevel && this.levelManager.getLevelCount() > 0) {
+          this.levelManager.loadLevel(this.levelManager.currentLevelNumber, this.renderer, this.stateManager);
+        }
+        this.stateManager.transitionTo(GameStates.PLAYING);
+      } else if (current === GameStates.LEVEL_COMPLETE) {
+        if (this.levelManager && this.levelManager.hasNextLevel()) {
+          this.levelManager.advanceToNextLevel(this.renderer, this.stateManager);
+          this.stateManager.transitionTo(GameStates.PLAYING, { level: this.levelManager.currentLevelNumber });
+        } else {
+          this.stateManager.transitionTo(GameStates.VICTORY);
+        }
+      } else if (current === GameStates.GAME_OVER) {
+        if (this.levelManager) {
+          this.levelManager.retryCurrentLevel(this.renderer, this.stateManager);
+        }
+        this.stateManager.transitionTo(GameStates.PLAYING);
+      } else if (current === GameStates.VICTORY) {
+        if (this.levelManager && this.levelManager.getLevelCount() > 0) {
+          this.levelManager.loadLevel(1, this.renderer, this.stateManager);
+        }
+        this.stateManager.resetRun(1);
+        this.stateManager.transitionTo(GameStates.PLAYING, { level: 1 });
+      }
+    } else if (this.inputManager.isKeyPressed('KeyR')) {
+      if (current === GameStates.GAME_OVER || current === GameStates.PAUSED) {
+        if (this.levelManager) {
+          this.levelManager.retryCurrentLevel(this.renderer, this.stateManager);
+        }
         this.stateManager.transitionTo(GameStates.PLAYING);
       }
     }

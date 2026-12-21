@@ -1,5 +1,10 @@
 import { CONFIG } from '../core/config.js';
 import { HiddenHeatSource } from '../simulation/heatSources.js?v=m16';
+import { LEVEL_01 } from './level01.js?v=m22';
+import { LEVEL_02 } from './level02.js?v=m23';
+import { LEVEL_03 } from './level03.js?v=m24';
+import { LEVEL_04 } from './level04.js?v=m25';
+import { LEVEL_05 } from './level05.js?v=m26';
 
 const STORAGE_KEY = 'dynamo_bolometer_campaign_v1';
 
@@ -95,6 +100,19 @@ export class LevelManager {
 
   hasNextLevel() {
     return this.levels.has(this.currentLevelNumber + 1);
+  }
+
+  canSelectLevel(levelNumber) {
+    return this.levels.has(levelNumber) && levelNumber <= this.getUnlockedLevel();
+  }
+
+  advanceToNextLevel(renderer, stateManager = null) {
+    if (!this.hasNextLevel()) return null;
+    return this.loadLevel(this.currentLevelNumber + 1, renderer, stateManager);
+  }
+
+  retryCurrentLevel(renderer, stateManager = null) {
+    return this.loadLevel(this.currentLevelNumber, renderer, stateManager);
   }
 
   /**
@@ -312,4 +330,14 @@ export class LevelManager {
     };
     return this.lastEvaluation;
   }
+}
+
+/**
+ * Factory creating a LevelManager pre-loaded with all five campaign levels.
+ */
+export function createCampaignLevelManager(options = {}) {
+  return new LevelManager({
+    ...options,
+    levels: [LEVEL_01, LEVEL_02, LEVEL_03, LEVEL_04, LEVEL_05],
+  });
 }
