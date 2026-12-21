@@ -133,6 +133,9 @@ export class Engine {
         this.renderer.spotlight.aimAt(mouse.x, mouse.y);
       }
     }
+    if (this.inputManager.isMousePressed(0) && typeof this.renderer.handleInteraction === 'function') {
+      this.renderer.handleInteraction(mouse.x, mouse.y, true);
+    }
   }
 
   /**
