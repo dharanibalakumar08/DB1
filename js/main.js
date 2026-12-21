@@ -4,8 +4,13 @@ import { Engine } from './core/engine.js?v=m29';
 import { GameStateManager, GameStates } from './core/state.js';
 import { InputManager } from './core/input.js';
 import { createCampaignLevelManager } from './levels/levelManager.js?v=m30fix';
-import { MenuController } from './ui/menuController.js?v=m31';
+import { MenuController } from './ui/menuController.js?v=m37';
 import { TutorialController } from './ui/tutorialController.js?v=m31';
+import { HelpController } from './ui/helpController.js?v=m32';
+import { SettingsController } from './ui/settingsController.js?v=m33';
+import { AudioManager } from './audio/audioManager.js?v=m34';
+import { SaveManager } from './core/saveManager.js?v=m35';
+import { AchievementManager } from './core/achievementManager.js?v=m36';
 
 function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -39,17 +44,47 @@ function bootstrap() {
   });
 
   const overlayEl = document.getElementById('ui-overlay');
+  const saveManager = new SaveManager();
+  const achievementManager = new AchievementManager({ saveManager });
+  const audioManager = new AudioManager();
+
   let menuController = null;
-  const tutorialController = new TutorialController(overlayEl, {
-    onClose: () => {
-      if (menuController) menuController.render(stateManager.getSnapshot());
-    },
+  const rerenderMenu = () => {
+    if (menuController) menuController.render(stateManager.getSnapshot());
+  };
+  const tutorialController = new TutorialController(overlayEl, { onClose: rerenderMenu });
+  const helpController = new HelpController(overlayEl, { onClose: rerenderMenu });
+  const settingsController = new SettingsController(overlayEl, { onClose: rerenderMenu });
+  audioManager.applySettings(settingsController.getSettings());
+  settingsController.subscribe((s) => audioManager.applySettings(s));
+
+  const unlockAudioOnce = () => {
+    audioManager.unlock();
+    window.removeEventListener('pointerdown', unlockAudioOnce);
+    window.removeEventListener('keydown', unlockAudioOnce);
+  };
+  window.addEventListener('pointerdown', unlockAudioOnce, { once: true });
+  window.addEventListener('keydown', unlockAudioOnce, { once: true });
+
+  stateManager.subscribe((change, snap) => {
+    if (change.currentState === GameStates.LEVEL_COMPLETE) {
+      audioManager.play('levelComplete');
+      achievementManager.evaluateGameplayEvent({ type: 'LEVEL_COMPLETE', level: snap.level, overheatOccurred: false });
+    } else if (change.currentState === GameStates.VICTORY) {
+      audioManager.play('victory');
+      achievementManager.evaluateGameplayEvent({ type: 'VICTORY', level: snap.level, overheatOccurred: false });
+    } else if (change.currentState === GameStates.GAME_OVER) {
+      audioManager.play('gameOver');
+    }
   });
+
   menuController = new MenuController(overlayEl, {
     stateManager,
     levelManager,
     renderer,
     tutorialController,
+    helpController,
+    settingsController,
   });
   menuController.attach();
 

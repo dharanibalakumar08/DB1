@@ -1,0 +1,56 @@
+/* High-contrast, keyboard focus, reduced-motion, and small-viewport accessibility rules */
+
+.db-btn:focus-visible,
+.db-level-btn:focus-visible,
+input:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+html.high-contrast body {
+  background: #000000;
+  color: #ffffff;
+}
+
+html.high-contrast .db-panel {
+  background: #000000;
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+html.high-contrast .db-panel h2 {
+  color: #fde047;
+}
+
+html.high-contrast .db-btn,
+html.high-contrast .db-level-btn {
+  background: #111111;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}
+
+html.high-contrast .db-primary {
+  background: #fde047;
+  color: #000000;
+  border-color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html.reduced-effects * {
+  box-shadow: none !important;
+  transition: none !important;
+}
+
+@media (max-width: 720px) {
+  .db-panel {
+    min-width: 260px;
+    max-width: 92vw;
+    padding: 16px;
+  }
+}

@@ -5,12 +5,14 @@ import { GameStates } from '../core/state.js';
  * MENU (with level select), PAUSED, LEVEL_COMPLETE, GAME_OVER, and VICTORY.
  */
 export class MenuController {
-  constructor(overlayEl, { stateManager, levelManager, renderer, tutorialController } = {}) {
+  constructor(overlayEl, { stateManager, levelManager, renderer, tutorialController, helpController, settingsController } = {}) {
     this.overlayEl = overlayEl ?? null;
     this.stateManager = stateManager ?? null;
     this.levelManager = levelManager ?? null;
     this.renderer = renderer ?? null;
     this.tutorialController = tutorialController ?? null;
+    this.helpController = helpController ?? null;
+    this.settingsController = settingsController ?? null;
     this._unsubscribe = null;
   }
 
@@ -71,8 +73,10 @@ export class MenuController {
           <p class="db-sub">5-Level Hydroelectric Turbine Campaign</p>
           <div class="db-levels">${levelButtons}</div>
           <div class="db-actions">
-            <button class="db-btn db-primary" data-action="start">START CAMPAIGN (ENTER)</button>
-            <button class="db-btn" data-action="tutorial">TUTORIAL</button>
+            <button class="db-btn db-primary" data-action="start" aria-label="Start Campaign">START CAMPAIGN (ENTER)</button>
+            <button class="db-btn" data-action="tutorial" aria-label="Open Tutorial">TUTORIAL</button>
+            <button class="db-btn" data-action="help" aria-label="Open Controls and Help">HELP</button>
+            <button class="db-btn" data-action="settings" aria-label="Open Settings">SETTINGS</button>
           </div>
         </div>`;
     } else if (state === GameStates.PAUSED) {
@@ -81,9 +85,11 @@ export class MenuController {
           <h2>SIMULATION PAUSED</h2>
           <p class="db-sub">${currentLvl ? `Level ${currentLvl.number}: ${currentLvl.name}` : ''}</p>
           <div class="db-actions">
-            <button class="db-btn db-primary" data-action="resume">RESUME (P)</button>
-            <button class="db-btn" data-action="retry">RETRY LEVEL (R)</button>
-            <button class="db-btn" data-action="menu">MAIN MENU</button>
+            <button class="db-btn db-primary" data-action="resume" aria-label="Resume Simulation">RESUME (P)</button>
+            <button class="db-btn" data-action="retry" aria-label="Retry Level">RETRY LEVEL (R)</button>
+            <button class="db-btn" data-action="help" aria-label="Open Controls and Help">HELP</button>
+            <button class="db-btn" data-action="settings" aria-label="Open Settings">SETTINGS</button>
+            <button class="db-btn" data-action="menu" aria-label="Return to Main Menu">MAIN MENU</button>
           </div>
         </div>`;
     } else if (state === GameStates.LEVEL_COMPLETE) {
@@ -139,6 +145,12 @@ export class MenuController {
     action('start', () => this.startLevel(this.levelManager?.currentLevelNumber ?? 1));
     action('tutorial', () => {
       if (this.tutorialController) this.tutorialController.replay();
+    });
+    action('help', () => {
+      if (this.helpController) this.helpController.open();
+    });
+    action('settings', () => {
+      if (this.settingsController) this.settingsController.open();
     });
     action('resume', () => this.stateManager.transitionTo(GameStates.PLAYING));
     action('retry', () => {
