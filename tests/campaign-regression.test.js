@@ -2,8 +2,8 @@ import { CONFIG } from '../js/core/config.js';
 import { Engine } from '../js/core/engine.js?v=m29';
 import { GameStateManager, GameStates } from '../js/core/state.js';
 import { InputManager } from '../js/core/input.js';
-import { Renderer } from '../js/rendering/renderer.js?v=m30fix';
-import { createCampaignLevelManager } from '../js/levels/levelManager.js?v=m30fix';
+import { Renderer } from '../js/rendering/renderer.js?v=g1441fix';
+import { createCampaignLevelManager } from '../js/levels/levelManager.js?v=g1441fix';
 import { MenuController } from '../js/ui/menuController.js?v=m29';
 
 function assert(condition, message) {
@@ -54,26 +54,19 @@ export function runCampaignRegressionTests(canvas, overlayEl) {
         const fw = renderer.flywheels[0];
         fw.angularVelocity = (900 * Math.PI * 2) / 60;
         fw.targetVelocity = fw.angularVelocity;
-        renderer.hiddenHeatSources.forEach((hs) => {
-          hs.discovered = true;
-        });
-        // Genuinely aim both bolometers at the first two heat sources to achieve real signal locks
-        if (renderer.hiddenHeatSources[0]) {
-          renderer.bolometers[0].aimAt(renderer.hiddenHeatSources[0].x, renderer.hiddenHeatSources[0].y);
-          renderer.bolometers[0].aimOffset = renderer.bolometers[0].targetAimOffset;
-          renderer.bolometers[0].orientation =
-            renderer.bolometers[0].baseOrientation + renderer.bolometers[0].aimOffset;
+        // Sweep spotlight and aim bolometers at each heat source to genuinely discover & lock
+        for (const hs of renderer.hiddenHeatSources) {
+          renderer.spotlight.aimAt(hs.x, hs.y);
+          renderer.spotlight.angle = renderer.spotlight.targetAngle;
+          const bol = hs.x <= renderer.logicalWidth / 2 ? renderer.bolometers[0] : renderer.bolometers[1];
+          bol.aimAt(hs.x, hs.y);
+          bol.aimOffset = bol.targetAimOffset;
+          bol.orientation = bol.baseOrientation + bol.aimOffset;
+          renderer.coilOutput.totalEnergyKwh = 0.05;
+          lm.rpmHoldTimer = 6;
+          engine.stepSimulation(0.05);
+          if (!stateManager.is(GameStates.PLAYING)) break;
         }
-        if (renderer.hiddenHeatSources[1]) {
-          renderer.bolometers[1].aimAt(renderer.hiddenHeatSources[1].x, renderer.hiddenHeatSources[1].y);
-          renderer.bolometers[1].aimOffset = renderer.bolometers[1].targetAimOffset;
-          renderer.bolometers[1].orientation =
-            renderer.bolometers[1].baseOrientation + renderer.bolometers[1].aimOffset;
-        }
-        renderer.coilOutput.totalEnergyKwh = 0.05;
-        lm.rpmHoldTimer = 6;
-
-        engine.stepSimulation(0.05);
 
         if (lvl < 5) {
           assert(stateManager.is(GameStates.LEVEL_COMPLETE), `Level ${lvl} should reach LEVEL_COMPLETE, got ${stateManager.getState()}`);

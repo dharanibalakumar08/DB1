@@ -187,10 +187,14 @@ export class LevelManager {
         renderer.coilOutput.reset();
       }
       if (renderer.signalProcessor) {
-        renderer.signalProcessor.filteredSignal = 0;
-        renderer.signalProcessor.peakSignal = 0;
-        renderer.signalProcessor.detectedCount = 0;
-        renderer.signalProcessor.lockedCount = 0;
+        if (typeof renderer.signalProcessor.reset === 'function') {
+          renderer.signalProcessor.reset();
+        } else {
+          renderer.signalProcessor.filteredSignal = 0;
+          renderer.signalProcessor.peakSignal = 0;
+          renderer.signalProcessor.detectedCount = 0;
+          renderer.signalProcessor.lockedCount = 0;
+        }
       }
 
       if (typeof renderer._registerMachineryInteractions === 'function') {

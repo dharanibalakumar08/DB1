@@ -136,18 +136,19 @@ export class Flywheel {
     // Hydrodynamic backspin torque spikes when spinning under load
     this.activeSpikeTorque = 0;
     if (this.spikeMagnitude > 0 && Math.abs(this.angularVelocity) > 2.0) {
+      if (this._activeSpikeRemaining <= 0) {
+        this._spikeTimer += deltaSeconds;
+        if (this._spikeTimer >= this.spikeInterval) {
+          this._spikeTimer = 0;
+          this._activeSpikeRemaining = this.spikeDuration;
+        }
+      }
       if (this._activeSpikeRemaining > 0) {
         this._activeSpikeRemaining = Math.max(0, this._activeSpikeRemaining - deltaSeconds);
         this.activeSpikeTorque = -Math.sign(this.angularVelocity) * this.spikeMagnitude;
         const spikeAccel = computeAngularAcceleration(this.activeSpikeTorque, this.inertia);
         this.angularVelocity += spikeAccel * deltaSeconds * 0.45;
         this.targetVelocity += spikeAccel * deltaSeconds * 0.25;
-      } else {
-        this._spikeTimer += deltaSeconds;
-        if (this._spikeTimer >= this.spikeInterval) {
-          this._spikeTimer = 0;
-          this._activeSpikeRemaining = this.spikeDuration;
-        }
       }
     }
 

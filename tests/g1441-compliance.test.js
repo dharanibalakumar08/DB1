@@ -2,8 +2,8 @@ import { CONFIG } from '../js/core/config.js';
 import { Engine } from '../js/core/engine.js?v=g1441';
 import { GameStateManager, GameStates } from '../js/core/state.js';
 import { InputManager } from '../js/core/input.js';
-import { Renderer } from '../js/rendering/renderer.js?v=g1441';
-import { createCampaignLevelManager } from '../js/levels/levelManager.js?v=g1441';
+import { Renderer } from '../js/rendering/renderer.js?v=g1441fix';
+import { createCampaignLevelManager } from '../js/levels/levelManager.js?v=g1441fix';
 import { MenuController } from '../js/ui/menuController.js?v=g1441';
 
 function assert(condition, message) {

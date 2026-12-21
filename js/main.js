@@ -1,9 +1,9 @@
 import { CONFIG } from './core/config.js';
-import { Renderer } from './rendering/renderer.js?v=g1441';
+import { Renderer } from './rendering/renderer.js?v=g1441fix';
 import { Engine } from './core/engine.js?v=g1441';
 import { GameStateManager, GameStates } from './core/state.js';
 import { InputManager } from './core/input.js';
-import { createCampaignLevelManager } from './levels/levelManager.js?v=g1441';
+import { createCampaignLevelManager } from './levels/levelManager.js?v=g1441fix';
 import { MenuController } from './ui/menuController.js?v=g1441';
 import { TutorialController } from './ui/tutorialController.js?v=m31';
 import { HelpController } from './ui/helpController.js?v=m32';

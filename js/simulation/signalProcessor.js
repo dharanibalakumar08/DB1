@@ -39,6 +39,15 @@ export class ThermalSignalProcessor {
     this.peakSignal = 0;
     this.detectedCount = 0;
     this.lockedCount = 0;
+    this.lockedSourceIds = new Set();
+  }
+
+  reset() {
+    this.filteredSignal = 0;
+    this.peakSignal = 0;
+    this.detectedCount = 0;
+    this.lockedCount = 0;
+    this.lockedSourceIds.clear();
   }
 
   getQualityLabel(signal = this.filteredSignal) {
@@ -78,7 +87,10 @@ export class ThermalSignalProcessor {
       }
 
       if (bestSignal >= this.detectionThreshold || source.discovered) detectedCount += 1;
-      if (bestSignal >= this.lockThreshold) lockedCount += 1;
+      if (bestSignal >= this.lockThreshold) {
+        lockedCount += 1;
+        if (source.id) this.lockedSourceIds.add(source.id);
+      }
       if (bestSignal > highestRaw) highestRaw = bestSignal;
 
       perSource.push({
@@ -93,14 +105,14 @@ export class ThermalSignalProcessor {
     this.filteredSignal += (highestRaw - this.filteredSignal) * alpha;
     if (this.filteredSignal > this.peakSignal) this.peakSignal = this.filteredSignal;
     this.detectedCount = detectedCount;
-    this.lockedCount = lockedCount;
+    this.lockedCount = Math.max(lockedCount, this.lockedSourceIds.size);
 
     return {
       rawSignal: highestRaw,
       filteredSignal: this.filteredSignal,
       peakSignal: this.peakSignal,
       detectedCount,
-      lockedCount,
+      lockedCount: this.lockedCount,
       quality: this.getQualityLabel(this.filteredSignal),
       sources: perSource,
     };
