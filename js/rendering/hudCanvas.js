@@ -19,14 +19,21 @@ export class SimulationHud {
     ctx.save();
 
     // Top telemetry bar
-    ctx.fillStyle = 'rgba(9, 12, 16, 0.84)';
+    ctx.fillStyle = 'rgba(9, 12, 16, 0.86)';
     ctx.fillRect(0, 0, this.width, 40);
-    ctx.strokeStyle = '#2a3544';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = sim.signalQuality === 'LOCKED' ? '#22c55e' : '#2a3544';
+    ctx.lineWidth = sim.signalQuality === 'LOCKED' ? 2 : 1;
     ctx.beginPath();
     ctx.moveTo(0, 40.5);
     ctx.lineTo(this.width, 40.5);
     ctx.stroke();
+
+    // Subtle coil output progress strip along top edge
+    const coilPct = typeof sim.gridOutputKw === 'number' ? Math.min(1, sim.gridOutputKw / 250) : 0;
+    if (coilPct > 0.01) {
+      ctx.fillStyle = sim.coilStatus === 'OVERLOAD' ? '#ef4444' : '#f0a830';
+      ctx.fillRect(0, 0, this.width * coilPct, 3);
+    }
 
     ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
     ctx.textAlign = 'left';
