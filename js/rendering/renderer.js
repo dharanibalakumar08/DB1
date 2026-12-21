@@ -1,10 +1,13 @@
 import { CONFIG } from '../core/config.js';
 import { TurbineChamberEnvironment } from './environment.js';
 import { Flywheel } from '../entities/turbine.js?v=m12';
-import { Bolometer } from '../simulation/bolometer.js?v=m14';
+import { Bolometer } from '../simulation/bolometer.js?v=m17';
 import { CoilOutputSystem } from '../simulation/grid.js?v=m13';
 import { RotatingSpotlight } from '../entities/spotlight.js?v=m15';
 import { createDefaultHeatSources } from '../simulation/heatSources.js?v=m16';
+import { ThermalSignalProcessor } from '../simulation/signalProcessor.js?v=m18';
+import { InteractionManager } from '../simulation/interaction.js?v=m19';
+import { SimulationHud } from './hudCanvas.js?v=m20';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
 export const LOGICAL_HEIGHT = CONFIG.display.logicalHeight;
@@ -70,8 +73,55 @@ export class Renderer {
         autoSweep: false,
       });
     this.hiddenHeatSources = options.hiddenHeatSources ?? createDefaultHeatSources();
+    this.signalProcessor = options.signalProcessor ?? new ThermalSignalProcessor();
+    this.interactionManager =
+      options.interactionManager ??
+      new InteractionManager({ width: this.logicalWidth, height: this.logicalHeight });
+    this.hud = options.hud ?? new SimulationHud({ width: this.logicalWidth, height: this.logicalHeight });
 
+    this._registerMachineryInteractions();
     this.resize();
+  }
+
+  _registerMachineryInteractions() {
+    this.interactionManager.clearTargets();
+    for (const fw of this.flywheels) {
+      this.interactionManager.registerTarget({
+        id: fw.id,
+        type: 'flywheel',
+        x: fw.x,
+        y: fw.y,
+        radius: fw.radius,
+        entity: fw,
+        onInteract: (entity) => ({ applied: entity.applyTorque(180, 0.1) }),
+      });
+    }
+    for (const bol of this.bolometers) {
+      this.interactionManager.registerTarget({
+        id: bol.id,
+        type: 'bolometer',
+        x: bol.x,
+        y: bol.y,
+        radius: bol.radius * 1.9,
+        entity: bol,
+        onInteract: (entity) => ({ cooledTo: entity.coolDown(18) }),
+      });
+    }
+    if (this.spotlight) {
+      this.interactionManager.registerTarget({
+        id: 'SPOTLIGHT',
+        type: 'spotlight',
+        x: this.spotlight.x,
+        y: this.spotlight.y,
+        radius: 26,
+        entity: this.spotlight,
+        onInteract: (entity) => ({ autoSweep: entity.toggleAutoSweep() }),
+      });
+    }
+  }
+
+  handleInteraction(x, y, allowed = true) {
+    return this.interactionManager.interactAt(x, y, { allowed });
   }
 
   /**
@@ -160,21 +210,13 @@ export class Renderer {
       totalTemp += reading.temperature;
     }
 
-    let discoveredHeatSources = 0;
-    for (const hs of this.hiddenHeatSources) {
-      let maxSignal = 0;
-      for (const bolometer of this.bolometers) {
-        const alignment = bolometer.getAlignmentFactor(hs.x, hs.y);
-        const signal = hs.computeSignal(bolometer.x, bolometer.y, alignment);
-        if (signal > maxSignal) maxSignal = signal;
-      }
-      if (this.spotlight && this.spotlight.isPointIlluminated(hs.x, hs.y)) {
-        maxSignal = Math.min(1, maxSignal + 0.12);
-      }
-      if (hs.updateDetection(maxSignal)) {
-        discoveredHeatSources += 1;
-      }
-    }
+    const signalReport = this.signalProcessor.process(
+      delta,
+      this.bolometers,
+      this.hiddenHeatSources,
+      this.spotlight
+    );
+    const discoveredHeatSources = this.hiddenHeatSources.filter((hs) => hs.discovered).length;
 
     const mainFlywheel = this.flywheels[0] ?? null;
     const torque = mainFlywheel
@@ -195,6 +237,9 @@ export class Renderer {
       coilStatus: coil.status,
       coilEnergyKwh: coil.totalEnergyKwh,
       spotlightAngle: this.spotlight ? this.spotlight.angle : 0,
+      spotlightAuto: this.spotlight ? this.spotlight.autoSweep : false,
+      thermalSignal: signalReport.filteredSignal,
+      signalQuality: signalReport.quality,
       discoveredHeatSources,
       totalHeatSources: this.hiddenHeatSources.length,
       bolometerHeat: bolometerReadings.length > 0 ? totalTemp / bolometerReadings.length : 0,
@@ -229,51 +274,6 @@ export class Renderer {
       this.spotlight.render(ctx);
     }
 
-    // Subtle diagnostic readout in top-left corner
-    ctx.save();
-    ctx.textAlign = 'left';
-    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
-    ctx.fillStyle = '#f0a830';
-    ctx.fillText(`FPS: ${fps.toFixed(0)}`, 20, 26);
-    ctx.fillStyle = '#a9b8ca';
-    const stateLabel = state ? state.state : 'READY';
-    const sim = state?.simulation;
-    const rpmLabel = sim && typeof sim.rpm === 'number' ? ` | RPM: ${Math.abs(sim.rpm).toFixed(0)}` : '';
-    const dirLabel = sim?.flywheelDirection ? ` (${sim.flywheelDirection})` : '';
-    const statusLabel = sim?.speedStatus ? ` [${sim.speedStatus}]` : '';
-    const torqueLabel =
-      sim && typeof sim.backspinTorque === 'number'
-        ? ` | TRQ: ${sim.backspinTorque.toFixed(0)} N·m`
-        : '';
-    const outputLabel =
-      sim && typeof sim.gridOutputKw === 'number'
-        ? ` | OUT: ${sim.gridOutputKw.toFixed(1)} kW`
-        : '';
-    const heatLabel =
-      sim && typeof sim.bolometerHeat === 'number' ? ` | AVG: ${sim.bolometerHeat.toFixed(1)}°C` : '';
-    const hsLabel =
-      sim && typeof sim.totalHeatSources === 'number'
-        ? ` | HS: ${sim.discoveredHeatSources ?? 0}/${sim.totalHeatSources}`
-        : '';
-    ctx.fillText(
-      `STATE: ${stateLabel}${rpmLabel}${dirLabel}${statusLabel}${torqueLabel}${outputLabel}${heatLabel}${hsLabel}`,
-      92,
-      26
-    );
-
-    if (stateLabel === 'MENU') {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#f0a830';
-      ctx.fillText('PRESS ENTER TO START', this.logicalWidth - 20, 26);
-    } else if (stateLabel === 'PLAYING') {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#7dd3fc';
-      ctx.fillText('W/S/A/D: SPIN | SPACE: BRAKE | P: PAUSE', this.logicalWidth - 20, 26);
-    } else if (stateLabel === 'PAUSED') {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillText('PAUSED — PRESS P TO RESUME', this.logicalWidth - 20, 26);
-    }
-    ctx.restore();
+    this.hud.render(ctx, { fps, elapsed, state });
   }
 }
