@@ -3,6 +3,7 @@ import { TurbineChamberEnvironment } from './environment.js';
 import { Flywheel } from '../entities/turbine.js?v=m12';
 import { Bolometer } from '../simulation/bolometer.js?v=m14';
 import { CoilOutputSystem } from '../simulation/grid.js?v=m13';
+import { RotatingSpotlight } from '../entities/spotlight.js?v=m15';
 
 export const LOGICAL_WIDTH = CONFIG.display.logicalWidth;
 export const LOGICAL_HEIGHT = CONFIG.display.logicalHeight;
@@ -59,6 +60,14 @@ export class Renderer {
       }),
     ];
     this.coilOutput = options.coilOutput ?? new CoilOutputSystem();
+    this.spotlight =
+      options.spotlight ??
+      new RotatingSpotlight({
+        x: this.logicalWidth / 2,
+        y: 58,
+        range: 620,
+        autoSweep: false,
+      });
 
     this.resize();
   }
@@ -121,6 +130,10 @@ export class Renderer {
    * Returns a snapshot of current flywheel and bolometer readings.
    */
   updateSimulation(delta = 0) {
+    if (this.spotlight) {
+      this.spotlight.update(delta);
+    }
+
     const heatSources = [];
     for (const flywheel of this.flywheels) {
       flywheel.update(delta);
@@ -159,6 +172,7 @@ export class Renderer {
       gridOutputKw: coil.outputKw,
       coilStatus: coil.status,
       coilEnergyKwh: coil.totalEnergyKwh,
+      spotlightAngle: this.spotlight ? this.spotlight.angle : 0,
       bolometerHeat: bolometerReadings.length > 0 ? totalTemp / bolometerReadings.length : 0,
       activeSensors: bolometerReadings.length,
       bolometers: bolometerReadings,
@@ -181,6 +195,10 @@ export class Renderer {
 
     for (const bolometer of this.bolometers) {
       bolometer.render(ctx);
+    }
+
+    if (this.spotlight) {
+      this.spotlight.render(ctx);
     }
 
     // Subtle diagnostic readout in top-left corner

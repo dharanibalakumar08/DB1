@@ -116,13 +116,21 @@ export class Engine {
       flywheel.stop();
     }
 
-    // Aim radiant bolometer sensors smoothly toward mouse position inside canvas
+    // Aim radiant bolometer sensors and spotlight smoothly toward mouse position inside canvas
     const mouse = this.inputManager.getMousePosition();
     if (mouse.inside && Array.isArray(this.renderer.bolometers)) {
       for (const bol of this.renderer.bolometers) {
         if (typeof bol.aimAt === 'function') {
           bol.aimAt(mouse.x, mouse.y);
         }
+      }
+    }
+    if (this.renderer.spotlight) {
+      if (this.inputManager.isKeyPressed('KeyL')) {
+        this.renderer.spotlight.toggleAutoSweep();
+      }
+      if (mouse.inside && !this.renderer.spotlight.autoSweep) {
+        this.renderer.spotlight.aimAt(mouse.x, mouse.y);
       }
     }
   }
