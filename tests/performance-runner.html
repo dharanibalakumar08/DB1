@@ -20,7 +20,7 @@
   <canvas id="perf-canvas" width="1280" height="720"></canvas>
   <ul id="results"></ul>
   <script type="module">
-    import { runPerformanceTests } from './performance.test.js';
+    import { runPerformanceTests } from './performance.test.js?v=g1441fix2';
     const report = runPerformanceTests(document.getElementById('perf-canvas'));
     const summaryEl = document.getElementById('summary');
     summaryEl.textContent = report.passed ? `ALL PASS (${report.total}/${report.total})` : `FAILED (${report.failed}/${report.total} failed)`;

@@ -20,7 +20,7 @@
   <canvas id="l3-canvas" width="1280" height="720"></canvas>
   <ul id="results"></ul>
   <script type="module">
-    import { runLevel03Tests } from './level03.test.js';
+    import { runLevel03Tests } from './level03.test.js?v=g1441fix2';
     const report = runLevel03Tests(document.getElementById('l3-canvas'));
     const summaryEl = document.getElementById('summary');
     summaryEl.textContent = report.passed ? `ALL PASS (${report.total}/${report.total})` : `FAILED (${report.failed}/${report.total} failed)`;
