@@ -19,6 +19,7 @@ export class Engine {
     this.targetFps = options.targetFps ?? CONFIG.display.targetFps;
     this.maxDelta = options.maxDelta ?? CONFIG.display.maxDelta;
     this.onUpdate = options.onUpdate ?? null;
+    this.isOverlayBlocking = options.isOverlayBlocking ?? (() => false);
 
     this.isRunning = false;
     this.rafId = null;
@@ -73,6 +74,16 @@ export class Engine {
    */
   _handleStateInput() {
     if (!this.inputManager || !this.stateManager) return;
+
+    if (this.inputManager.isKeyPressed('KeyM')) {
+      if (typeof this.onToggleMap === 'function') {
+        this.onToggleMap();
+      }
+      return;
+    }
+
+    // Prevent menu/gameplay keys from bleeding through active modal overlays
+    if (this.isOverlayBlocking()) return;
 
     const current = this.stateManager.getState();
     if (this.inputManager.isKeyPressed('KeyP') || this.inputManager.isKeyPressed('Escape')) {
@@ -205,7 +216,8 @@ export class Engine {
    * Only runs while PLAYING (or when no stateManager is attached).
    */
   stepSimulation(delta) {
-    const shouldRun = !this.stateManager || this.stateManager.is(GameStates.PLAYING);
+    const shouldRun =
+      (!this.stateManager || this.stateManager.is(GameStates.PLAYING)) && !this.isOverlayBlocking();
     if (!shouldRun) return false;
 
     this.elapsed += delta;

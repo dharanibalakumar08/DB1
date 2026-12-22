@@ -1,11 +1,11 @@
 import { CONFIG } from './core/config.js';
 import { Renderer } from './rendering/renderer.js?v=g1441fix3';
-import { Engine } from './core/engine.js?v=g1441fix3';
+import { Engine } from './core/engine.js?v=final';
 import { GameStateManager, GameStates } from './core/state.js';
 import { InputManager } from './core/input.js';
 import { createCampaignLevelManager } from './levels/levelManager.js?v=g1441fix';
 import { MenuController } from './ui/menuController.js?v=g1441';
-import { TutorialController } from './ui/tutorialController.js?v=m31';
+import { TutorialController } from './ui/tutorialController.js?v=final';
 import { HelpController } from './ui/helpController.js?v=m32';
 import { SettingsController } from './ui/settingsController.js?v=m33';
 import { AudioManager } from './audio/audioManager.js?v=m34';
@@ -94,6 +94,11 @@ function bootstrap() {
   });
   menuController.attach();
   engine.onToggleMap = () => menuController.toggleMap();
+  engine.isOverlayBlocking = () =>
+    tutorialController.isOpen() ||
+    helpController.isOpen() ||
+    settingsController.isOpen() ||
+    Boolean(menuController._mapOpen);
 
   // Transition from BOOT to MENU once core systems are initialized
   stateManager.transitionTo(GameStates.MENU);
